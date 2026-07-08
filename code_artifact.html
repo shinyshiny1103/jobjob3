@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지역별 출산율 편차 분석 및 정책 제안 대시보드</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2canvas (화면 캡처용 라이브러리) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        accent: '#8b5cf6',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
+        body {
+            font-family: Pretendard, -apple-system, sans-serif;
+            background-color: #f1f5f9;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 내비게이션 바 -->
+    <header class="sticky top-0 z-50 bg-slate-900 text-white shadow-md px-6 py-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-blue-600 rounded-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-bold tracking-tight">인구구조 대전환 정책 기획 대시보드</h1>
+                    <p class="text-xs text-slate-400">지역별 출산율 편차 원인 분석 및 초저출산 극복 방안</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs md:text-sm">
+                <span class="hidden sm:inline-block bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-slate-300">
+                    기준년도: 2024년 잠정 통계 반영
+                </span>
+                <!-- 전체 대시보드 이미지 저장 버튼 -->
+                <button id="saveAllBtn" class="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2 rounded-xl font-bold shadow-lg transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    대시보드 전체 저장
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 이미지로 캡처할 전체 컨텐츠 대상 영역 (id="capture-area" 지정) -->
+    <main id="capture-area" class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6 bg-slate-100">
+
+        <!-- 요약 안내 배너 -->
+        <div class="bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl p-6 md:p-8 text-white shadow-lg relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-blue-500 opacity-20 rounded-full blur-2xl"></div>
+            <div class="absolute right-20 top-5 w-24 h-24 bg-indigo-400 opacity-20 rounded-full blur-xl"></div>
+            <div class="relative z-10 max-w-3xl">
+                <span class="bg-blue-500 text-xs uppercase px-3 py-1 rounded-full font-bold">Executive Summary</span>
+                <h2 class="text-2xl md:text-3xl font-extrabold mt-3 mb-2 leading-snug">
+                    대한민국 합계출산율 0.75명, 인구 소멸 위기 대응을 위한 패러다임 전환
+                </h2>
+                <p class="text-sm md:text-base text-blue-100 leading-relaxed">
+                    단순한 '현금성 지원' 중심의 땜질식 처방은 한계에 직면했습니다. 수도권 과밀화로 인한 경쟁 압력 완화, 남성 육아 참여 의무화, 비혼 출산을 포함한 보편적 가족 구성 수용 등 전방위적 사회 구조 대개조가 필요합니다. 본 대시보드는 통계 데이터 기반으로 실효성 있는 정책 해법을 모색합니다.
+                </p>
+            </div>
+        </div>
+
+        <!-- 1단계: 주요 거시 지표 카드 그리드 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 전국 평균 -->
+            <div class="glass-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-slate-500 font-medium text-sm">전국 합계출산율 (2024)</span>
+                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-md font-semibold">+0.03 반등</span>
+                </div>
+                <div class="my-3 flex items-baseline gap-2">
+                    <span class="text-4xl font-extrabold text-blue-600">0.75</span>
+                    <span class="text-sm text-slate-400">명</span>
+                </div>
+                <div class="text-xs text-slate-500 border-t pt-2">
+                    OECD 국가 중 압도적 최하위 (평균 1.5명)
+                </div>
+            </div>
+
+            <!-- 최고 지역 -->
+            <div class="glass-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-slate-500 font-medium text-sm">최고 지역 (공동 1위)</span>
+                    <span class="bg-emerald-100 text-emerald-800 text-xs px-2 py-0.5 rounded-md font-semibold">상위권 유지</span>
+                </div>
+                <div class="my-3">
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-extrabold text-emerald-600">1.03</span>
+                        <span class="text-sm text-slate-400">명</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-700 mt-1">세종특별자치시 & 전라남도</p>
+                </div>
+                <div class="text-xs text-slate-500 border-t pt-2">
+                    안정적 주거·고용 및 적극적 출산 지원 효과
+                </div>
+            </div>
+
+            <!-- 최저 지역 -->
+            <div class="glass-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-slate-500 font-medium text-sm">최저 지역 (서울)</span>
+                    <span class="bg-rose-100 text-rose-800 text-xs px-2 py-0.5 rounded-md font-semibold">극단적 초저출산</span>
+                </div>
+                <div class="my-3 flex items-baseline gap-2">
+                    <span class="text-4xl font-extrabold text-rose-600">0.58</span>
+                    <span class="text-sm text-slate-400">명</span>
+                </div>
+                <div class="text-xs text-slate-500 border-t pt-2">
+                    살인적 주거 비용 및 극도의 밀도 경쟁 결과
+                </div>
+            </div>
+
+            <!-- 가족 복지 공공 지출 비율 -->
+            <div class="glass-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div class="flex justify-between items-start">
+                    <span class="text-slate-500 font-medium text-sm">가족 복지 공공지출 (GDP 대비)</span>
+                    <span class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-md font-semibold">OECD 하위권</span>
+                </div>
+                <div class="my-3 flex items-baseline gap-2">
+                    <span class="text-4xl font-extrabold text-amber-600">1.77%</span>
+                </div>
+                <div class="text-xs text-slate-500 border-t pt-2">
+                    OECD 평균 2.35% 대비 현저히 부족
+                </div>
+            </div>
+        </div>
+
+        <!-- 2단계: 핵심 분석 차트 & 지역 격차 분석 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 최근 3개년 주요 지역 합계출산율 추이 차트 -->
+            <div class="lg:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">최근 3개년 주요 지자체별 합계출산율 추이</h3>
+                        <p class="text-xs text-slate-500">대도시와 지방소멸 위험지역 간의 극심한 양극화 현상 확인</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-3 h-3 bg-blue-500 rounded-full"></span>
+                            <span class="text-xs text-slate-600">전국 평균: 0.75</span>
+                        </div>
+                        <button id="saveChartBtn" class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 active:scale-95 transition-all rounded-lg text-xs font-semibold border border-blue-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            차트만 저장
+                        </button>
+                    </div>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="regionalChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 지역 격차 심층 매핑 & 인사이트 -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-4">대조 분석: 서울 vs 세종</h3>
+                    
+                    <!-- 서울 프로필 -->
+                    <div class="mb-5 p-4 rounded-xl bg-rose-50/50 border border-rose-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-rose-800 text-sm">서울특별시 (0.58명)</span>
+                            <span class="text-xs font-semibold text-rose-600">극단적 생존 경쟁</span>
+                        </div>
+                        <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+                            <li>모든 주요 인프라 쏠림 현상으로 <b>과밀 경쟁 격화</b></li>
+                            <li>청년층의 주거 진입 장벽 극대화 (부동산 폭등)</li>
+                            <li>결혼을 포기하게 만드는 사회적 압력 최고조</li>
+                        </ul>
+                    </div>
+
+                    <!-- 세종 프로필 -->
+                    <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-emerald-800 text-sm">세종특별자치시 (1.03명)</span>
+                            <span class="text-xs font-semibold text-emerald-600">안정적 공공 배후</span>
+                        </div>
+                        <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+                            <li>안정적 직장(공무원/공공기관 종사자) 비중 높음</li>
+                            <li><b>혼인 후 2년 내 첫 아이 출산 비중 57.1%</b> (전국 1위)</li>
+                            <li>계획도시 내 쾌적한 주거 공간 및 풍부한 보육 인프라</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-t text-xs text-slate-500 bg-slate-50 p-3 rounded-lg">
+                    💡 <b>결론:</b> 지방 거점의 균형 발전과 안정적인 일자리·주거 연계가 국가 출산율 반등의 근본적 해결책임을 보여줍니다.
+                </div>
+            </div>
+        </div>
+
+        <!-- 3단계: 한국은행 패널 데이터 기반 인터랙티브 출산율 시뮬레이터 -->
+        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-6 md:p-8 shadow-xl">
+            <div class="max-w-3xl mb-6">
+                <span class="bg-indigo-500/30 text-indigo-300 text-xs uppercase px-3 py-1 rounded-full font-bold border border-indigo-500/20">BOK이슈노트 기반 시뮬레이터</span>
+                <h3 class="text-xl md:text-2xl font-extrabold mt-3 mb-2 text-white">
+                    나만의 인구 정책 설계기: 출산율은 얼마나 오를까?
+                </h3>
+                <p class="text-xs md:text-sm text-slate-300">
+                    한국은행의 35개 OECD 회원국 패널 회귀분석 모형을 기초로 하였습니다. 정부 예산 증액, 남성 육아휴직 확대, 수도권 분산 및 포용적 가족법 개정을 통해 바뀔 수 있는 대한민국 미래를 예측해 보세요.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- 슬라이더/토글 설정 컨트롤러 -->
+                <div class="lg:col-span-7 space-y-5">
+                    <!-- 변수 1: 가족 관련 정부 지출 -->
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 bg-blue-500 rounded-full"></span>
+                                가족 관련 복지재원 확대 (GDP 비율)
+                            </span>
+                            <span id="val_budget" class="text-xs text-blue-300 font-bold bg-blue-900/40 px-2 py-0.5 rounded">한국 현재 (1.77%)</span>
+                        </div>
+                        <input id="slider_budget" type="range" min="0" max="1" step="1" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>현 상태 유지</span>
+                            <span>OECD 평균 수준 상향 (예산 약 27~32조 추가)</span>
+                        </div>
+                    </div>
+
+                    <!-- 변수 2: 육아휴직 실사용 기간 -->
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full"></span>
+                                육아휴직 실 사용률 및 기간
+                            </span>
+                            <span id="val_leave" class="text-xs text-emerald-300 font-bold bg-emerald-900/40 px-2 py-0.5 rounded">한국 현재 (실사용 저조)</span>
+                        </div>
+                        <input id="slider_leave" type="range" min="0" max="1" step="1" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>신청 부담 보유</span>
+                            <span>OECD 평균 수준 상향 (아빠 의무할당제 등)</span>
+                        </div>
+                    </div>
+
+                    <!-- 변수 3: 청년층 고용률 -->
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 bg-violet-500 rounded-full"></span>
+                                청년층 양질의 고용률
+                            </span>
+                            <span id="val_employment" class="text-xs text-violet-300 font-bold bg-violet-900/40 px-2 py-0.5 rounded">한국 현재 (고용 불안)</span>
+                        </div>
+                        <input id="slider_employment" type="range" min="0" max="1" step="1" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-violet-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>취업 문턱 높음</span>
+                            <span>OECD 평균 수준 상향</span>
+                        </div>
+                    </div>
+
+                    <!-- 변수 4: 수도권 도시 인구집중도 완화 -->
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 bg-amber-500 rounded-full"></span>
+                                수도권 쏠림 완화 (국토 균형 발전)
+                            </span>
+                            <span id="val_density" class="text-xs text-amber-300 font-bold bg-amber-900/40 px-2 py-0.5 rounded">수도권 집중 (431.9)</span>
+                        </div>
+                        <input id="slider_density" type="range" min="0" max="1" step="1" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>밀집 및 초경쟁</span>
+                            <span>OECD 평균 수준 분산</span>
+                        </div>
+                    </div>
+
+                    <!-- 변수 5: 혼외 출산에 대한 포용성 -->
+                    <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 bg-rose-500 rounded-full"></span>
+                                다양한 가족 형태의 법적·사회적 인정 (동거 부부 포함)
+                            </span>
+                            <span id="val_acceptance" class="text-xs text-rose-300 font-bold bg-rose-900/40 px-2 py-0.5 rounded">한국 현재 (2.3%)</span>
+                        </div>
+                        <input id="slider_acceptance" type="range" min="0" max="1" step="1" value="0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-rose-500">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>법률혼 중심</span>
+                            <span>OECD 평균 수준 포용 (PACS 팍스형 법 제정)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 시뮬레이터 결과 패널 -->
+                <div class="lg:col-span-5 bg-slate-850/80 border border-slate-700/60 rounded-2xl p-6 text-center shadow-inner flex flex-col justify-between h-full min-h-[350px]">
+                    <div>
+                        <h4 class="text-lg font-bold text-slate-300 mb-1">예상 시나리오 분석 결과</h4>
+                        <p class="text-xs text-slate-400">우리가 적극적으로 개입했을 때의 합계출산율 반등 수치</p>
+                    </div>
+
+                    <!-- 총 결과 수치 -->
+                    <div class="my-8">
+                        <p class="text-[10px] text-slate-400 uppercase tracking-widest">예상 합계출산율 (TFR)</p>
+                        <div class="flex items-baseline justify-center gap-2 mt-1">
+                            <span id="sim_result_tfr" class="text-6xl font-extrabold text-blue-400 transition-all duration-300">0.75</span>
+                            <span class="text-lg text-slate-300">명</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">
+                            기존 대비 <span id="sim_increase" class="text-green-400 font-bold">+0.00</span>명 증가 예상
+                        </p>
+                    </div>
+
+                    <!-- 실시간 멘트 및 진단 -->
+                    <div class="p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl">
+                        <p id="sim_comment" class="text-xs text-slate-300 leading-relaxed font-medium">
+                            변수를 드래그하여 정책 대안들을 적용해 보세요. 대한민국이 인구 위기를 돌파할 수 있는 수치적 시뮬레이션 결과를 실시간으로 보여줍니다.
+                        </p>
+                    </div>
+
+                    <!-- 초기화 버튼 -->
+                    <button id="btn_reset" class="mt-4 text-xs font-semibold text-slate-400 hover:text-white transition duration-200 underline">
+                        설정값 초기화
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4단계: 해외 출산율 회복 성공 국가 & 한국 적용 시사점 -->
+        <div>
+            <div class="mb-5">
+                <h3 class="text-xl font-bold text-slate-900">글로벌 벤치마킹: 회복 성공 3개국의 핵심 무기</h3>
+                <p class="text-xs text-slate-500">한국보다 한발 앞서 저출산을 겪고 극적인 개선을 이룩한 주요국 사례</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 프랑스 -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-blue-400 transition-all duration-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="bg-blue-100 text-blue-800 text-xs px-2.5 py-1 rounded-full font-bold">프랑스 (PAJE & PACS)</span>
+                        <span class="text-sm font-bold text-slate-700">TFR 약 1.8명대 방어</span>
+                    </div>
+                    <ul class="text-xs text-slate-600 space-y-3">
+                        <li class="flex items-start gap-2">
+                            <span class="text-blue-500 mt-0.5">✔</span>
+                            <span><b>촘촘한 현금 보장 (총 9종의 가족수당)</b>: 가계의 장기 경제 부담을 국가가 완전 책임</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-blue-500 mt-0.5">✔</span>
+                            <span><b>시민연대계약(PACS) 제도</b>: 동거 부부에게도 법률혼에 준하는 세제·의료 결정 및 복지 혜택을 전면 부여하여 출산의 문턱을 크게 낮춤</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-blue-500 mt-0.5">✔</span>
+                            <span><b>가족계수 조세제도</b>: 자녀가 많을수록 과세표준을 기하급수적으로 감면</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 스웨덴 -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-emerald-400 transition-all duration-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold">스웨덴 (성평등 육아)</span>
+                        <span class="text-sm font-bold text-slate-700">TFR 약 1.4~1.7명대 유지</span>
+                    </div>
+                    <ul class="text-xs text-slate-600 space-y-3">
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-500 mt-0.5">✔</span>
+                            <span><b>남성 육아휴직 할당제 (Daddy Quota)</b>: 부모 육아휴직 총 480일 중 최소 90일은 남성이 필수 사용해야 함 (양도 불가, 미사용 시 소멸)</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-500 mt-0.5">✔</span>
+                            <span><b>소득대체율 80%~90% 보장</b>: 휴직에 따르는 경제적 크레바스(소득 절벽)를 전격 완화</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-500 mt-0.5">✔</span>
+                            <span><b>아동 권리 최우선 직장문화</b>: 만 12세까지 자녀 간병을 위해 연간 최대 120일의 유급 휴가를 제도 보장</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 독일 -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:border-violet-400 transition-all duration-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="bg-violet-100 text-violet-800 text-xs px-2.5 py-1 rounded-full font-bold">독일 (돌봄 구조 혁신)</span>
+                        <span class="text-sm font-bold text-slate-700">TFR 약 1.58명대 회복</span>
+                    </div>
+                    <ul class="text-xs text-slate-600 space-y-3">
+                        <li class="flex items-start gap-2">
+                            <span class="text-violet-500 mt-0.5">✔</span>
+                            <span><b>초등학교 전일제 교육 전면 개편</b>: 초등 돌봄 공백과 소득 격차 문제를 공교육 대안책으로 완전 일원화</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-violet-500 mt-0.5">✔</span>
+                            <span><b>무자녀 싱글세 도입</b>: 장기요양보험 부담을 자녀 여부에 따라 다르게 산정하여 사회 공동 돌봄 재정 확보</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-violet-500 mt-0.5">✔</span>
+                            <span><b>소득비례형 부모수당 (Elterngeld)</b>: 육아로 중단되는 부모 경력 손실 보전 보강</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5단계: 대시보드가 제안하는 실효적 3대 융합 정책 로드맵 -->
+        <div class="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200">
+            <div class="mb-6">
+                <h3 class="text-xl font-bold text-slate-900">공공기관 제안: 초저출산 전격 극복을 위한 3대 혁신 정책 제안</h3>
+                <p class="text-xs text-slate-500">정책 설계자 관점에서 즉각 가동해야 할 입법·예산 전략</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- 제안 1 -->
+                <div class="flex flex-col md:flex-row gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-200/60">
+                    <div class="md:w-1/4 flex flex-col justify-between">
+                        <div>
+                            <span class="bg-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-md uppercase">제안 01</span>
+                            <h4 class="text-base font-extrabold text-slate-900 mt-2">지방 정착 청년<br>주거-고용 패키지</h4>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-500 mt-4 md:mt-0">소관 부서: 국토부 / 기재부</p>
+                    </div>
+                    <div class="md:w-3/4 text-xs text-slate-600 space-y-2">
+                        <p class="leading-relaxed">
+                            수도권 인구 밀집 해소 없이는 어떤 대책도 소용이 없습니다. 세종시 모델처럼 행정 및 일자리가 분배된 ‘청년 친화 자족도시’를 육성하고, 비수도권에 주소지를 두는 신혼부부에게 공공임대 우선 제공 및 자녀 수에 비례한 주택 담보 대출 원금 전격 탕감(헝가리식 모델) 등 강력한 지방 이주 인센티브를 연계합니다.
+                        </p>
+                        <div class="bg-white p-2.5 rounded-lg border border-slate-100 flex justify-between items-center">
+                            <span class="font-bold text-blue-600">예상 목표치</span>
+                            <span class="font-bold text-slate-800">합계출산율 상승 효과 최대 +0.41명 견인 가능</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 제안 2 -->
+                <div class="flex flex-col md:flex-row gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-200/60">
+                    <div class="md:w-1/4 flex flex-col justify-between">
+                        <div>
+                            <span class="bg-emerald-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-md uppercase">제안 02</span>
+                            <h4 class="text-base font-extrabold text-slate-900 mt-2">남성 의무 할당제 및<br>휴직 자동 개시제</h4>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-500 mt-4 md:mt-0">소관 부서: 고용부 / 여가부</p>
+                    </div>
+                    <div class="md:w-3/4 text-xs text-slate-600 space-y-2">
+                        <p class="leading-relaxed">
+                            제도는 우수하나 ‘사내 눈치’ 때문에 쓰지 못하는 현실을 개선하기 위해, 출산과 동시에 부모 모두 별도 신청서 없이 육아휴직이 자동 설정되는 <b>'자동 개시제(Opt-out)'</b>를 법제화합니다. 또한 스웨덴처럼 일정 일수(예: 90일)는 아빠가 반드시 사용해야 하고, 사용하지 않을 시 즉각 권한이 소멸되는 강력한 의무 사용제를 도입합니다. 중소기업에 한해 대체인력 인건비는 정부 재정이 100% 부담하도록 조치합니다.
+                        </p>
+                        <div class="bg-white p-2.5 rounded-lg border border-slate-100 flex justify-between items-center">
+                            <span class="font-bold text-emerald-600">예상 목표치</span>
+                            <span class="font-bold text-slate-800">여성의 경력 단절 및 소득 공백 전격 해결</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 제안 3 -->
+                <div class="flex flex-col md:flex-row gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-200/60">
+                    <div class="md:w-1/4 flex flex-col justify-between">
+                        <div>
+                            <span class="bg-purple-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-md uppercase">제안 03</span>
+                            <h4 class="text-base font-extrabold text-slate-900 mt-2">생활동반자법(PACS)<br>& 아동 수당 연장</h4>
+                        </div>
+                        <p class="text-xs font-semibold text-slate-500 mt-4 md:mt-0">소관 부서: 법무부 / 복지부</p>
+                    </div>
+                    <div class="md:w-3/4 text-xs text-slate-600 space-y-2">
+                        <p class="leading-relaxed">
+                            비혼과 동거 등 법률혼의 강요가 낳은 출산 거부를 타파하기 위해, 프랑스식 팍스(PACS)를 모델로 한 <b>‘생활동반자법’</b>을 전격 가동합니다. 이에 더하여 현재 영유아에만 한정된 아동 수당을 가구 소득 조건 없이 만 18세 성인 돌입 시까지 확장하여, 국가가 장기 양육 재정을 보편적으로 보증해 주는 시스템을 구축합니다.
+                        </p>
+                        <div class="bg-white p-2.5 rounded-lg border border-slate-100 flex justify-between items-center">
+                            <span class="font-bold text-purple-600">예상 목표치</span>
+                            <span class="font-bold text-slate-800">가족 구성 형태 다양화 수용 및 아동 복지 보장</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 하단 풋터 영역 -->
+    <footer class="bg-slate-900 text-slate-400 py-8 px-6 border-t border-slate-800 text-xs mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="space-y-1 text-center md:text-left">
+                <p class="font-semibold text-slate-300">본 기획 분석 대시보드는 통계청 인구동향 및 한국은행 연구자료에 기초하여 설계되었습니다.</p>
+                <p>Copyright © 2026 공공기관 인구구조대응기획실. All rights reserved.</p>
+            </div>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-white transition">개인정보처리방침</a>
+                <a href="#" class="hover:text-white transition">이용약관</a>
+                <a href="#" class="hover:text-white transition">자료 출처 및 API 문의</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 대시보드 스크립트 로직 -->
+    <script>
+        // 1. 지역별 합계출산율 추이 차트 설정 (Chart.js)
+        const ctx = document.getElementById('regionalChart').getContext('2d');
+        
+        const regionalChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['서울', '부산', '경기', '충북', '전남', '세종', '전국평균'],
+                datasets: [
+                    {
+                        label: '2022년',
+                        data: [0.59, 0.72, 0.84, 0.87, 0.97, 1.12, 0.78],
+                        backgroundColor: 'rgba(148, 163, 184, 0.5)',
+                        borderColor: 'rgb(148, 163, 184)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: '2023년',
+                        data: [0.55, 0.66, 0.77, 0.89, 0.97, 0.97, 0.72],
+                        backgroundColor: 'rgba(96, 165, 250, 0.6)',
+                        borderColor: 'rgb(96, 165, 250)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: '2024년 (잠정)',
+                        data: [0.58, 0.68, 0.79, 0.89, 1.03, 1.03, 0.75],
+                        backgroundColor: 'rgba(37, 99, 235, 0.85)',
+                        borderColor: 'rgb(37, 99, 235)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: { family: 'Pretendard', size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        titleFont: { family: 'Pretendard' },
+                        bodyFont: { family: 'Pretendard' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1.3,
+                        grid: { color: 'rgba(226, 232, 240, 0.5)' },
+                        ticks: {
+                            font: { family: 'Pretendard', size: 10 }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { family: 'Pretendard', size: 11, weight: 'bold' }
+                        }
+                    }
+                }
+            },
+            // 이미지 내보내기 시 투명 배경 깨짐 방지를 위한 커스텀 플러그인 (흰색 배경)
+            plugins: [{
+                id: 'custom_canvas_background_color',
+                beforeDraw: (chart) => {
+                    const ctx = chart.canvas.getContext('2d');
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'destination-over';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, chart.width, chart.height);
+                    ctx.restore();
+                }
+            }]
+        });
+
+        // 2. 단일 차트 이미지 다운로드 이벤트 바인딩
+        document.getElementById('saveChartBtn').addEventListener('click', () => {
+            const canvas = document.getElementById('regionalChart');
+            const imageURI = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = '지자체별_합계출산율_추이_차트.png';
+            link.href = imageURI;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        // 3. 전체 대시보드 (html2canvas 활용) 다운로드 이벤트 바인딩
+        document.getElementById('saveAllBtn').addEventListener('click', () => {
+            const captureArea = document.getElementById('capture-area');
+            const originalBtnText = document.getElementById('saveAllBtn').innerHTML;
+            
+            // 시각적 피드백 제공 (로딩 표시)
+            document.getElementById('saveAllBtn').innerHTML = `
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                이미지 생성 중...
+            `;
+            document.getElementById('saveAllBtn').disabled = true;
+
+            // html2canvas 옵션 설정 (그림자 및 CSS 속성 완벽 호환 보정)
+            html2canvas(captureArea, {
+                useCORS: true,
+                scale: 2, // 2배 고화질 캡처
+                backgroundColor: '#f1f5f9', // 배경색 지정
+                windowWidth: captureArea.scrollWidth,
+                windowHeight: captureArea.scrollHeight,
+                onclone: (clonedDocument) => {
+                    // 복제본 내의 슬라이더 트랙 배경 렌더링 정상화 유도용 (선택 사항)
+                    const cloneBtn = clonedDocument.getElementById('saveAllBtn');
+                    if (cloneBtn) cloneBtn.style.display = 'none'; // 출력 파일 내부에서 다운로드 버튼 일시 제거
+                }
+            }).then(canvas => {
+                const imageURI = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = '초저출산_원인분석_및_정책기획_대시보드_전체.png';
+                link.href = imageURI;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // 복원
+                document.getElementById('saveAllBtn').innerHTML = originalBtnText;
+                document.getElementById('saveAllBtn').disabled = false;
+            }).catch(err => {
+                console.error("화면 캡처 실패:", err);
+                document.getElementById('saveAllBtn').innerHTML = originalBtnText;
+                document.getElementById('saveAllBtn').disabled = false;
+            });
+        });
+
+        // 4. 인터랙티브 출산율 시뮬레이터 변수 및 수식 정의
+        const IMPACTS = {
+            budget: 0.055,      
+            leave: 0.096,       
+            employment: 0.119,  
+            density: 0.410,     
+            acceptance: 0.160   
+        };
+
+        const BASE_TFR = 0.75; 
+
+        const sliders = {
+            budget: document.getElementById('slider_budget'),
+            leave: document.getElementById('slider_leave'),
+            employment: document.getElementById('slider_employment'),
+            density: document.getElementById('slider_density'),
+            acceptance: document.getElementById('slider_acceptance')
+        };
+
+        const valDisplays = {
+            budget: document.getElementById('val_budget'),
+            leave: document.getElementById('val_leave'),
+            employment: document.getElementById('val_employment'),
+            density: document.getElementById('val_density'),
+            acceptance: document.getElementById('val_acceptance')
+        };
+
+        const simResultTfr = document.getElementById('sim_result_tfr');
+        const simIncrease = document.getElementById('sim_increase');
+        const simComment = document.getElementById('sim_comment');
+        const btnReset = document.getElementById('btn_reset');
+
+        const textStates = {
+            budget: ["한국 현재 (1.77%)", "OECD 평균 적용 (+0.055명)"],
+            leave: ["한국 현재 (실사용 저조)", "OECD 평균 수준 사용 (+0.096명)"],
+            employment: ["한국 현재 (고용 불안)", "OECD 평균 수준 활성화 (+0.119명)"],
+            density: ["수도권 집중 (431.9)", "OECD 수준 분산 완화 (+0.410명)"],
+            acceptance: ["한국 현재 (2.3%)", "OECD 평균 수준 포용 (+0.160명)"]
+        };
+
+        function updateSimulation() {
+            let totalIncrease = 0;
+
+            for (let key in sliders) {
+                const val = parseFloat(sliders[key].value); 
+                totalIncrease += val * IMPACTS[key];
+                
+                valDisplays[key].textContent = textStates[key][val];
+                if (val === 1) {
+                    valDisplays[key].className = "text-xs font-bold text-green-400 bg-green-950/60 px-2 py-0.5 rounded transition duration-200";
+                } else {
+                    valDisplays[key].className = `text-xs font-bold bg-slate-800/80 px-2 py-0.5 rounded transition duration-200 text-slate-400`;
+                }
+            }
+
+            const currentPredictedTFR = (BASE_TFR + totalIncrease).toFixed(3);
+            
+            simResultTfr.textContent = currentPredictedTFR;
+            simIncrease.textContent = `+${totalIncrease.toFixed(3)}`;
+
+            let commentText = "";
+            if (totalIncrease === 0) {
+                commentText = "아무런 정책 변경도 시행되지 않았습니다. 현재 저출산 기조는 계속 유지되거나 장기 하강할 수 있습니다.";
+            } else if (totalIncrease > 0 && totalIncrease < 0.2) {
+                commentText = "단기 복지 제도 개선을 추진 중입니다. 미세한 상승을 보이나 여전히 초저출산 기준선 아래에 있습니다.";
+            } else if (totalIncrease >= 0.2 && totalIncrease < 0.5) {
+                commentText = "고용 및 일가정 양립이 함께 개선되며 마침내 합계출산율 1.0명대 복귀 시나리오가 실현될 가능성이 높습니다.";
+            } else {
+                commentText = "혁신적 국토균형발전과 전방위적 가족 구조 수용이 결합되었습니다. OECD 최상위 수준으로 성공적인 반등을 도출합니다!";
+            }
+            simComment.textContent = commentText;
+        }
+
+        for (let key in sliders) {
+            sliders[key].addEventListener('input', updateSimulation);
+        }
+
+        btnReset.addEventListener('click', () => {
+            for (let key in sliders) {
+                sliders[key].value = 0;
+            }
+            updateSimulation();
+        });
+
+        updateSimulation();
+    </script>
+</body>
+</html>

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF 분할 및 저장 도구</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- pdf-lib (PDF modification) -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- pdf.js (PDF rendering for preview) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- JSZip (For downloading multiple files as ZIP) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <script>
+        // Set up PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    </script>
+    <style>
+        /* Custom scrollbar for better visual polish */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-red-500 text-white p-2 rounded-lg flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-file-pdf text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">클라이언트 사이드 PDF 분할기</h1>
+                    <p class="text-xs text-slate-500">서버 업로드 없이 안전하게 브라우저에서 분할</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-sm text-slate-500">
+                <i class="fa-solid fa-shield-halved text-emerald-500"></i>
+                <span>100% 로컬 보안 환경</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+        
+        <!-- Toast Notification Box -->
+        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transition-all duration-300 transform translate-y-10 opacity-0">
+            <span id="toast-icon" class="text-emerald-400"><i class="fa-solid fa-circle-check"></i></span>
+            <span id="toast-msg" class="text-sm font-medium">메시지 내용</span>
+        </div>
+
+        <!-- STEP 1: Upload Zone (Visible when no PDF is loaded) -->
+        <div id="upload-section" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center shadow-sm hover:border-red-400 transition-colors cursor-pointer group">
+            <input type="file" id="pdf-file-input" class="hidden" accept="application/pdf">
+            <div class="flex flex-col items-center justify-center space-y-4" onclick="document.getElementById('pdf-file-input').click()">
+                <div class="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center text-red-500 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                </div>
+                <div>
+                    <p class="text-lg font-semibold text-slate-800">PDF 파일을 드래그하여 놓거나 클릭하여 선택하세요</p>
+                    <p class="text-sm text-slate-500 mt-1">파일 크기 제한 없음 · 개인정보 노출 걱정 없음</p>
+                </div>
+                <button class="bg-slate-900 hover:bg-slate-800 text-white font-medium px-6 py-2.5 rounded-xl shadow transition-colors text-sm">
+                    파일 찾기
+                </button>
+            </div>
+        </div>
+
+        <!-- Processing Loader -->
+        <div id="loading-section" class="hidden bg-white rounded-2xl p-12 text-center shadow-sm flex flex-col items-center justify-center space-y-4">
+            <div class="animate-spin text-red-500 text-4xl">
+                <i class="fa-solid fa-circle-notch"></i>
+            </div>
+            <p id="loading-text" class="text-lg font-medium text-slate-700">PDF 파일을 불러오고 분석하는 중입니다...</p>
+        </div>
+
+        <!-- STEP 2 & 3: Editor Panel (Visible when PDF is successfully loaded) -->
+        <div id="editor-section" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left: Config & Action Sidebar -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6 sticky top-24">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-2">선택된 파일 정보</h2>
+                    <div class="flex items-start space-x-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <i class="fa-solid fa-file-pdf text-red-500 text-2xl mt-1"></i>
+                        <div class="overflow-hidden">
+                            <p id="file-name" class="font-semibold text-slate-800 text-sm truncate">Document.pdf</p>
+                            <p id="file-size-page" class="text-xs text-slate-500">0 MB · 총 0페이지</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Splitting Strategy Configuration -->
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3">분할 방식 설정</h2>
+                    
+                    <div class="space-y-3">
+                        <!-- Mode 1: All Pages -->
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl cursor-pointer transition-colors">
+                            <input type="radio" name="split-mode" value="all" checked class="mt-1 text-red-500 focus:ring-red-500">
+                            <div class="ml-3">
+                                <span class="block font-semibold text-slate-800 text-sm">모든 페이지 개별 분할</span>
+                                <span class="block text-xs text-slate-500 mt-0.5">각 페이지를 1장짜리 개별 PDF로 분리하여 저장합니다.</span>
+                            </div>
+                        </label>
+
+                        <!-- Mode 2: Range Specific -->
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl cursor-pointer transition-colors">
+                            <input type="radio" name="split-mode" value="ranges" class="mt-1 text-red-500 focus:ring-red-500">
+                            <div class="ml-3 w-full">
+                                <span class="block font-semibold text-slate-800 text-sm">특정 범위 추출</span>
+                                <span class="block text-xs text-slate-500 mt-0.5 mb-2">지정한 페이지 범위들을 추출하여 개별 파일로 만듭니다.</span>
+                                <div class="relative mt-2">
+                                    <input type="text" id="range-input" placeholder="예: 1-3, 5, 8-10" disabled
+                                           class="w-full bg-white disabled:bg-slate-100 disabled:text-slate-400 text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all">
+                                </div>
+                            </div>
+                        </label>
+
+                        <!-- Mode 3: Custom Selected -->
+                        <label class="flex items-start p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl cursor-pointer transition-colors">
+                            <input type="radio" name="split-mode" value="selected" class="mt-1 text-red-500 focus:ring-red-500">
+                            <div class="ml-3">
+                                <span class="block font-semibold text-slate-800 text-sm">선택한 페이지 합치기</span>
+                                <span class="block text-xs text-slate-500 mt-0.5">오른쪽 화면에서 체크하여 선택한 페이지만 모아 하나의 PDF로 병합 추출합니다.</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Progress Bar during Split -->
+                <div id="split-progress-container" class="hidden space-y-2">
+                    <div class="flex justify-between text-xs font-semibold text-slate-600">
+                        <span>파일을 분할하는 중...</span>
+                        <span id="split-progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div id="split-progress-bar" class="bg-red-500 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="pt-4 border-t border-slate-100 flex flex-col gap-3">
+                    <button id="btn-split" class="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-scissors"></i>
+                        <span>PDF 분할 및 다운로드</span>
+                    </button>
+                    <button id="btn-reset" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-sm transition-colors flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                        <span>다른 PDF 파일 업로드</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Interactive Previews Grid -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">페이지 미리보기</h2>
+                        <p class="text-xs text-slate-500 mt-1">분할할 페이지를 시각적으로 확인하고 체크할 수 있습니다.</p>
+                    </div>
+                    <div id="selection-actions" class="hidden flex items-center space-x-2">
+                        <button id="btn-select-all" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1.5 bg-slate-100 rounded-md transition-colors">전체 선택</button>
+                        <button id="btn-deselect-all" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1.5 bg-slate-100 rounded-md transition-colors">전체 해제</button>
+                    </div>
+                </div>
+
+                <!-- Preview Grid -->
+                <div id="preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6 max-h-[70vh] overflow-y-auto p-2">
+                    <!-- Dynamic Page Previews go here -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+            <p>© 2026 로컬 PDF 분할 유틸리티. 모든 권리는 사용자 브라우저 메모리에 있습니다.</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // DOM Elements
+        const pdfFileInput = document.getElementById('pdf-file-input');
+        const uploadSection = document.getElementById('upload-section');
+        const loadingSection = document.getElementById('loading-section');
+        const loadingText = document.getElementById('loading-text');
+        const editorSection = document.getElementById('editor-section');
+        const fileNameEl = document.getElementById('file-name');
+        const fileSizePageEl = document.getElementById('file-size-page');
+        const previewGrid = document.getElementById('preview-grid');
+        const splitModeRadios = document.getElementsByName('split-mode');
+        const rangeInput = document.getElementById('range-input');
+        const selectionActions = document.getElementById('selection-actions');
+        
+        const btnSplit = document.getElementById('btn-split');
+        const btnReset = document.getElementById('btn-reset');
+        const btnSelectAll = document.getElementById('btn-select-all');
+        const btnDeselectAll = document.getElementById('btn-deselect-all');
+        
+        const splitProgressContainer = document.getElementById('split-progress-container');
+        const splitProgressBar = document.getElementById('split-progress-bar');
+        const splitProgressPercent = document.getElementById('split-progress-percent');
+
+        // Toast Notification System
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            if (isSuccess) {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>';
+            } else {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500 text-lg"></i>';
+            }
+
+            toast.classList.remove('hidden', 'opacity-0', 'translate-y-10');
+            toast.classList.add('flex', 'opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-10');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 300);
+            }, 3500);
+        }
+
+        // Global State
+        let currentPdfData = null; // Uint8Array
+        let currentPdfFileName = '';
+        let pageCount = 0;
+        let selectedPages = new Set(); // 1-based page indices
+
+        // Drag and Drop Handling
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('border-red-500', 'bg-red-50/20');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('border-red-500', 'bg-red-50/20');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('border-red-500', 'bg-red-50/20');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') {
+                handleFile(file);
+            } else {
+                showToast('유효한 PDF 파일을 업로드해 주세요.', false);
+            }
+        });
+
+        pdfFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        });
+
+        // Parse and Load File
+        async function handleFile(file) {
+            currentPdfFileName = file.name.replace(/\.pdf$/i, '');
+            const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+
+            uploadSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+            loadingText.innerText = 'PDF 파일을 브라우저로 가져오는 중입니다...';
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                currentPdfData = new Uint8Array(arrayBuffer);
+
+                // Load via PDF.js to get previews and count
+                loadingText.innerText = 'PDF 메타데이터를 분석하는 중입니다...';
+                const pdfDoc = await pdfjsLib.getDocument({ data: currentPdfData }).promise;
+                pageCount = pdfDoc.numPages;
+
+                fileNameEl.innerText = file.name;
+                fileSizePageEl.innerText = `${sizeInMB} MB · 총 ${pageCount}페이지`;
+
+                loadingText.innerText = `총 ${pageCount}개의 페이지 타일을 생성하는 중...`;
+                
+                // Clear and render page previews
+                previewGrid.innerHTML = '';
+                selectedPages.clear();
+
+                for (let i = 1; i <= pageCount; i++) {
+                    const page = await pdfDoc.getPage(i);
+                    const viewport = page.getViewport({ scale: 0.4 }); // smaller scale for fast rendering
+                    
+                    // Create container
+                    const pageContainer = document.createElement('div');
+                    pageContainer.className = 'relative flex flex-col items-center bg-slate-50 border border-slate-200 p-2 rounded-xl hover:shadow transition-all group cursor-pointer';
+                    pageContainer.dataset.page = i;
+
+                    // Canvas to draw preview
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'w-full h-auto bg-white border border-slate-100 rounded shadow-sm';
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+                    // Checkbox overlay
+                    const overlay = document.createElement('div');
+                    overlay.className = 'absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-start justify-end p-2';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'w-5 h-5 text-red-500 rounded focus:ring-red-500 cursor-pointer border-slate-300';
+                    checkbox.id = `page-check-${i}`;
+                    checkbox.dataset.page = i;
+
+                    overlay.appendChild(checkbox);
+                    pageContainer.appendChild(canvas);
+                    pageContainer.appendChild(overlay);
+
+                    // Page number badge
+                    const badge = document.createElement('div');
+                    badge.className = 'mt-2 text-xs font-semibold px-2 py-0.5 bg-slate-200 text-slate-700 rounded-full';
+                    badge.innerText = `${i} 페이지`;
+                    pageContainer.appendChild(badge);
+
+                    // Click Interaction on Card
+                    pageContainer.addEventListener('click', (e) => {
+                        // Prevent multi-triggering if clicked the checkbox itself
+                        if (e.target !== checkbox) {
+                            checkbox.checked = !checkbox.checked;
+                        }
+                        handleCheckboxChange(checkbox);
+                    });
+
+                    previewGrid.appendChild(pageContainer);
+                }
+
+                loadingSection.classList.add('hidden');
+                editorSection.classList.remove('hidden');
+                
+                // Set default radio mode behavior
+                syncModeView('all');
+                showToast('PDF 분석 완료! 분할 설정을 지정해 주세요.');
+
+            } catch (err) {
+                console.error(err);
+                loadingSection.classList.add('hidden');
+                uploadSection.classList.remove('hidden');
+                showToast('PDF 처리 중 오류가 발생했습니다. 파일 손상 또는 보안 권한을 확인하세요.', false);
+            }
+        }
+
+        // Checkbox status tracker
+        function handleCheckboxChange(checkbox) {
+            const pageNum = parseInt(checkbox.dataset.page);
+            const parentCard = checkbox.closest('[data-page]');
+            
+            if (checkbox.checked) {
+                selectedPages.add(pageNum);
+                parentCard.classList.remove('border-slate-200');
+                parentCard.classList.add('border-red-500', 'bg-red-50/10');
+            } else {
+                selectedPages.delete(pageNum);
+                parentCard.classList.remove('border-red-500', 'bg-red-50/10');
+                parentCard.classList.add('border-slate-200');
+            }
+        }
+
+        // Sync Radio Modes with Input Field states and View Actions
+        function syncModeView(selectedMode) {
+            if (selectedMode === 'ranges') {
+                rangeInput.removeAttribute('disabled');
+                rangeInput.focus();
+                selectionActions.classList.add('hidden');
+            } else if (selectedMode === 'selected') {
+                rangeInput.setAttribute('disabled', 'true');
+                selectionActions.classList.remove('hidden');
+            } else {
+                rangeInput.setAttribute('disabled', 'true');
+                selectionActions.classList.add('hidden');
+            }
+        }
+
+        splitModeRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                syncModeView(e.target.value);
+            });
+        });
+
+        // Select All / Deselect All Handlers
+        btnSelectAll.addEventListener('click', () => {
+            document.querySelectorAll('#preview-grid input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = true;
+                handleCheckboxChange(checkbox);
+            });
+        });
+
+        btnDeselectAll.addEventListener('click', () => {
+            document.querySelectorAll('#preview-grid input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+                handleCheckboxChange(checkbox);
+            });
+        });
+
+        // Mode: Range Input parser ("1-3, 5, 8-10")
+        function parsePageRanges(inputStr, maxPage) {
+            const pages = new Set();
+            const parts = inputStr.replace(/\s+/g, '').split(',');
+
+            for (const part of parts) {
+                if (part === '') continue;
+
+                if (part.includes('-')) {
+                    const [startStr, endStr] = part.split('-');
+                    const start = parseInt(startStr);
+                    const end = parseInt(endStr);
+
+                    if (isNaN(start) || isNaN(end) || start < 1 || end > maxPage || start > end) {
+                        return null; // Invalid range detected
+                    }
+
+                    for (let i = start; i <= end; i++) {
+                        pages.add(i);
+                    }
+                } else {
+                    const pageVal = parseInt(part);
+                    if (isNaN(pageVal) || pageVal < 1 || pageVal > maxPage) {
+                        return null; // Invalid page detected
+                    }
+                    pages.add(pageVal);
+                }
+            }
+            return Array.from(pages).sort((a, b) => a - b);
+        }
+
+        // Execute Split Action
+        btnSplit.addEventListener('click', async () => {
+            const activeMode = Array.from(splitModeRadios).find(r => r.checked).value;
+            
+            if (!currentPdfData) return;
+
+            // Gather work specs depending on mode
+            let targetFiles = []; // Array of { name: '..', pages: [1-based numbers] }
+
+            if (activeMode === 'all') {
+                for (let i = 1; i <= pageCount; i++) {
+                    targetFiles.push({
+                        name: `${currentPdfFileName}_page_${i}.pdf`,
+                        pages: [i]
+                    });
+                }
+            } else if (activeMode === 'ranges') {
+                const rangeStr = rangeInput.value.trim();
+                if (!rangeStr) {
+                    showToast('추출 범위를 입력해 주세요. (예: 1-3, 5)', false);
+                    return;
+                }
+                const parsedPages = parsePageRanges(rangeStr, pageCount);
+                if (!parsedPages || parsedPages.length === 0) {
+                    showToast('범위 서식이 맞지 않거나 전체 페이지 범위를 벗어났습니다.', false);
+                    return;
+                }
+                
+                // Group individual items if user entered comma-split ranges
+                // Let's create one combined file containing those ranges as default, 
+                // OR separate them per chunk. Here, we group contiguous/defined range chunks.
+                const segments = rangeStr.replace(/\s+/g, '').split(',');
+                segments.forEach((segment, idx) => {
+                    const singleSegmentPages = parsePageRanges(segment, pageCount);
+                    if (singleSegmentPages && singleSegmentPages.length > 0) {
+                        targetFiles.push({
+                            name: `${currentPdfFileName}_range_${segment}.pdf`,
+                            pages: singleSegmentPages
+                        });
+                    }
+                });
+
+            } else if (activeMode === 'selected') {
+                if (selectedPages.size === 0) {
+                    showToast('체크박스에서 하나 이상의 페이지를 직접 선택해 주세요.', false);
+                    return;
+                }
+                const sortedSelected = Array.from(selectedPages).sort((a, b) => a - b);
+                targetFiles.push({
+                    name: `${currentPdfFileName}_selected_merged.pdf`,
+                    pages: sortedSelected
+                });
+            }
+
+            // Start PDF compilation process
+            btnSplit.disabled = true;
+            btnSplit.classList.add('opacity-50', 'cursor-not-allowed');
+            splitProgressContainer.classList.remove('hidden');
+
+            try {
+                const originalPdfDoc = await PDFLib.PDFDocument.load(currentPdfData);
+                const generatedBlobs = [];
+
+                const totalWork = targetFiles.length;
+
+                for (let idx = 0; idx < totalWork; idx++) {
+                    const task = targetFiles[idx];
+                    
+                    // Update Progress UI
+                    const progress = Math.round(((idx) / totalWork) * 100);
+                    splitProgressBar.style.width = `${progress}%`;
+                    splitProgressPercent.innerText = `${progress}%`;
+
+                    // Create new empty PDF
+                    const newPdfDoc = await PDFLib.PDFDocument.create();
+                    
+                    // Copy selected pages (0-based inside PDFLib)
+                    const zeroBasedPages = task.pages.map(p => p - 1);
+                    const copiedPages = await newPdfDoc.copyPages(originalPdfDoc, zeroBasedPages);
+                    
+                    copiedPages.forEach(page => newPdfDoc.addPage(page));
+
+                    const pdfBytes = await newPdfDoc.save();
+                    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+                    generatedBlobs.push({
+                        blob: blob,
+                        name: task.name
+                    });
+                }
+
+                // Finalize Progress UI
+                splitProgressBar.style.width = '100%';
+                splitProgressPercent.innerText = '100%';
+
+                // Trigger Download
+                if (generatedBlobs.length === 1) {
+                    // Single file directly downloaded
+                    triggerSingleDownload(generatedBlobs[0].blob, generatedBlobs[0].name);
+                    showToast('PDF 파일 분할이 완료되어 저장되었습니다!');
+                } else if (generatedBlobs.length > 1) {
+                    // Multi files combined into a single ZIP file for UX convenience
+                    showToast('여러 파일이 생성되어 ZIP 파일로 압축 중입니다...');
+                    const zip = new JSZip();
+                    generatedBlobs.forEach(item => {
+                        zip.file(item.name, item.blob);
+                    });
+
+                    const zipContent = await zip.generateAsync({ type: 'blob' });
+                    triggerSingleDownload(zipContent, `${currentPdfFileName}_split_files.zip`);
+                    showToast('모든 분할 파일이 담긴 ZIP 파일을 저장했습니다!');
+                }
+
+            } catch (error) {
+                console.error(error);
+                showToast('분할 저장 도중 예기치 못한 에러가 발생했습니다.', false);
+            } finally {
+                btnSplit.disabled = false;
+                btnSplit.classList.remove('opacity-50', 'cursor-not-allowed');
+                setTimeout(() => {
+                    splitProgressContainer.classList.add('hidden');
+                    splitProgressBar.style.width = '0%';
+                    splitProgressPercent.innerText = '0%';
+                }, 3000);
+            }
+        });
+
+        // Trigger native download
+        function triggerSingleDownload(blob, filename) {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        }
+
+        // Reset App state
+        btnReset.addEventListener('click', () => {
+            currentPdfData = null;
+            currentPdfFileName = '';
+            pageCount = 0;
+            selectedPages.clear();
+            pdfFileInput.value = '';
+            rangeInput.value = '';
+
+            editorSection.classList.add('hidden');
+            uploadSection.classList.remove('hidden');
+            showToast('새로운 PDF 파일을 업로드할 수 있습니다.');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF 페이지 선택 및 병합 도구</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- pdf-lib (PDF modification) -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- pdf.js (PDF rendering for preview) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+    <script>
+        // Set up PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    </script>
+    <style>
+        /* Custom scrollbar for better visual polish */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-violet-600 text-white p-2 rounded-lg flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-file-pdf text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900">PDF 페이지 선택 및 병합 도구</h1>
+                    <p class="text-xs text-slate-500">원하는 페이지만 직접 보고 골라내어 안전하게 하나의 PDF로 결합</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-sm text-slate-500">
+                <i class="fa-solid fa-shield-halved text-emerald-500"></i>
+                <span>100% 로컬 보안 환경</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
+        
+        <!-- Toast Notification Box -->
+        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transition-all duration-300 transform translate-y-10 opacity-0">
+            <span id="toast-icon" class="text-emerald-400"><i class="fa-solid fa-circle-check"></i></span>
+            <span id="toast-msg" class="text-sm font-medium">메시지 내용</span>
+        </div>
+
+        <!-- Drag & Drop Upload Zone -->
+        <div id="upload-section" class="bg-white rounded-2xl border-2 border-dashed border-violet-300 p-10 text-center shadow-sm hover:border-violet-500 transition-colors cursor-pointer group">
+            <input type="file" id="pdf-file-input" class="hidden" accept="application/pdf" multiple>
+            <div class="flex flex-col items-center justify-center space-y-4" onclick="document.getElementById('pdf-file-input').click()">
+                <div class="w-16 h-16 bg-violet-50 rounded-full flex items-center justify-center text-violet-600 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fa-solid fa-files-medical text-2xl"></i>
+                </div>
+                <div>
+                    <p class="text-base font-semibold text-slate-800">병합하거나 편집할 PDF 파일들을 여기에 드래그하거나 클릭하여 선택하세요</p>
+                    <p class="text-xs text-slate-500 mt-1">여러 파일을 동시에 선택할 수 있으며, 업로드 후 파일 내 특정 페이지만 골라서 추출/병합할 수 있습니다.</p>
+                </div>
+                <button class="bg-violet-600 hover:bg-violet-700 text-white font-medium px-5 py-2 rounded-xl shadow transition-colors text-xs flex items-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>PDF 파일 추가하기</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Working Status Loader -->
+        <div id="loading-section" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm flex flex-col items-center justify-center space-y-3">
+            <div class="animate-spin text-violet-600 text-3xl">
+                <i class="fa-solid fa-circle-notch"></i>
+            </div>
+            <p id="loading-text" class="text-sm font-medium text-slate-700">PDF 파일을 읽어 들이는 중...</p>
+        </div>
+
+        <!-- PDF List & Control Panel -->
+        <div id="editor-section" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Panel: Summary & Merge Actions -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5 sticky top-24">
+                <div>
+                    <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">병합 요약 정보</h2>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">선택된 파일 개수:</span>
+                            <span id="summary-files-count" class="font-bold text-slate-800">0개</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">총 페이지 수:</span>
+                            <span id="summary-total-pages" class="font-bold text-violet-600">0장</span>
+                        </div>
+                        <div class="flex justify-between text-sm pt-2 border-t border-slate-200">
+                            <span class="text-slate-500">병합 대상 페이지 수:</span>
+                            <span id="summary-target-pages" class="font-bold text-emerald-600">0장</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Output Filename -->
+                <div>
+                    <label for="output-filename" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">저장될 파일명 설정</label>
+                    <div class="relative">
+                        <input type="text" id="output-filename" value="merged_document" placeholder="저장할 파일명 입력"
+                               class="w-full bg-slate-50 text-sm border border-slate-200 rounded-xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition-all font-medium text-slate-800">
+                        <span class="absolute right-4 top-3.5 text-xs text-slate-400">.pdf</span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar during Merging -->
+                <div id="merge-progress-container" class="hidden space-y-2">
+                    <div class="flex justify-between text-xs font-semibold text-slate-600">
+                        <span>선택한 페이지를 처리하여 결합하는 중...</span>
+                        <span id="merge-progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div id="merge-progress-bar" class="bg-violet-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Execution Buttons -->
+                <div class="pt-2 flex flex-col gap-2">
+                    <button id="btn-merge" class="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold py-3 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>선택된 페이지 병합 저장</span>
+                    </button>
+                    <button id="btn-add-more" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition-colors flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>파일 추가 등록</span>
+                    </button>
+                    <button id="btn-clear-all" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium py-2 rounded-xl text-xs transition-colors flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>전체 목록 초기화</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Draggable/Reorderable File Cards -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">병합 대기 순서 및 범위 설정</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">파일별로 병합할 범위를 선택하고, 상하 버튼으로 병합 순서를 편집하세요.</p>
+                    </div>
+                </div>
+
+                <!-- File Cards Container -->
+                <div id="files-container" class="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+                    <!-- Dynamic File Rows go here -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- PDF Page Selection & Preview Modal -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in duration-200">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 id="modal-title" class="text-base font-bold text-slate-900 truncate max-w-lg">문서 페이지 선택 및 미리보기</h3>
+                    <p id="modal-subtitle" class="text-xs text-slate-500 mt-0.5">병합에 포함할 페이지를 직접 클릭하여 선택하세요.</p>
+                </div>
+                <button onclick="closePreviewModal()" class="w-8 h-8 rounded-lg bg-slate-200/50 hover:bg-slate-200 text-slate-600 transition-colors flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Control Quick Toolbar -->
+            <div class="px-6 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center space-x-2">
+                    <button id="btn-modal-select-all" class="text-xs font-semibold px-3 py-1.5 bg-violet-50 text-violet-700 hover:bg-violet-100 rounded-lg transition-colors">
+                        <i class="fa-solid fa-square-check mr-1"></i>전체 선택
+                    </button>
+                    <button id="btn-modal-deselect-all" class="text-xs font-semibold px-3 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">
+                        <i class="fa-solid fa-square mr-1"></i>선택 해제
+                    </button>
+                </div>
+                <div class="text-xs font-medium text-slate-500">
+                    선택됨: <span id="modal-selected-count" class="text-violet-600 font-bold">0</span> / <span id="modal-total-count" class="font-bold">0</span> 페이지
+                </div>
+            </div>
+
+            <!-- Modal Body (Grid of all pages with selection overlays) -->
+            <div class="p-6 overflow-y-auto bg-slate-100 flex-grow">
+                <!-- Page Selector Grid -->
+                <div id="modal-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    <!-- Dynamic Page Canvas Items -->
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-slate-100 flex justify-end bg-slate-50 space-x-2">
+                <button onclick="closePreviewModal()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-semibold rounded-xl transition-colors">
+                    취소
+                </button>
+                <button id="btn-modal-apply" class="px-6 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-md">
+                    선택 완료 및 적용
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+            <p>© 2026 로컬 PDF 페이지 선택 및 병합 유틸리티. 서버 전송 과정이 없어 개인 데이터가 완전히 보호됩니다.</p>
+        </div>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // DOM Elements
+        const pdfFileInput = document.getElementById('pdf-file-input');
+        const uploadSection = document.getElementById('upload-section');
+        const loadingSection = document.getElementById('loading-section');
+        const loadingText = document.getElementById('loading-text');
+        const editorSection = document.getElementById('editor-section');
+        const filesContainer = document.getElementById('files-container');
+        
+        const summaryFilesCount = document.getElementById('summary-files-count');
+        const summaryTotalPages = document.getElementById('summary-total-pages');
+        const summaryTargetPages = document.getElementById('summary-target-pages');
+        const outputFilenameInput = document.getElementById('output-filename');
+        
+        const btnMerge = document.getElementById('btn-merge');
+        const btnAddMore = document.getElementById('btn-add-more');
+        const btnClearAll = document.getElementById('btn-clear-all');
+        
+        const mergeProgressContainer = document.getElementById('merge-progress-container');
+        const mergeProgressBar = document.getElementById('merge-progress-bar');
+        const mergeProgressPercent = document.getElementById('merge-progress-percent');
+
+        // Modal Elements
+        const previewModal = document.getElementById('preview-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalSubtitle = document.getElementById('modal-subtitle');
+        const modalGrid = document.getElementById('modal-grid');
+        const modalSelectedCount = document.getElementById('modal-selected-count');
+        const modalTotalCount = document.getElementById('modal-total-count');
+        
+        const btnModalSelectAll = document.getElementById('btn-modal-select-all');
+        const btnModalDeselectAll = document.getElementById('btn-modal-deselect-all');
+        const btnModalApply = document.getElementById('btn-modal-apply');
+
+        // Global App State
+        let uploadedFiles = []; // Array of { id, name, size, pageCount, arrayBuffer, previewUrl, selectedPagesInput, parsedPages: [] }
+        let currentEditingFileIndex = null;
+        let tempSelectedPages = new Set(); // Temporary set for modal operations (1-based index)
+
+        // Drag and Drop Controls
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('border-violet-600', 'bg-violet-50/20');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('border-violet-600', 'bg-violet-50/20');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('border-violet-600', 'bg-violet-50/20');
+            const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
+            if (files.length > 0) {
+                handleMultipleFiles(files);
+            } else {
+                showToast('유효한 PDF 파일들만 필터링하여 드래그해 주세요.', false);
+            }
+        });
+
+        pdfFileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                handleMultipleFiles(files);
+            }
+        });
+
+        btnAddMore.addEventListener('click', () => {
+            pdfFileInput.click();
+        });
+
+        // Toast Notification System
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            if (isSuccess) {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>';
+            } else {
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500 text-lg"></i>';
+            }
+
+            toast.classList.remove('hidden', 'opacity-0', 'translate-y-10');
+            toast.classList.add('flex', 'opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-10');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 300);
+            }, 3000);
+        }
+
+        // Process Incoming Files
+        async function handleMultipleFiles(files) {
+            loadingSection.classList.remove('hidden');
+            uploadSection.classList.add('hidden');
+
+            let newlyAddedCount = 0;
+
+            for (const file of files) {
+                loadingText.innerText = `[${newlyAddedCount + 1}/${files.length}] "${file.name}" 분석 및 가공 중...`;
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    
+                    // Parse with PDF.js to get info & preview thumbnail of Page 1
+                    const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+                    const numPages = pdfDoc.numPages;
+
+                    // Render First Page Thumbnail
+                    const page = await pdfDoc.getPage(1);
+                    const viewport = page.getViewport({ scale: 0.25 });
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await page.render({ canvasContext: context, viewport: viewport }).promise;
+                    const previewUrl = canvas.toDataURL();
+
+                    // Generate a default representation for page selection ("1-numPages")
+                    const defaultPageRange = numPages === 1 ? "1" : `1-${numPages}`;
+
+                    uploadedFiles.push({
+                        id: crypto.randomUUID(),
+                        name: file.name,
+                        size: (file.size / (1024 * 1024)).toFixed(2),
+                        pageCount: numPages,
+                        arrayBuffer: arrayBuffer,
+                        previewUrl: previewUrl,
+                        selectedPagesInput: defaultPageRange,
+                        parsedPages: generateSequentialArray(1, numPages)
+                    });
+
+                    newlyAddedCount++;
+                } catch (err) {
+                    console.error(err);
+                    showToast(`"${file.name}" 로드에 실패했습니다. (암호화 여부 확인)`, false);
+                }
+            }
+
+            loadingSection.classList.add('hidden');
+            
+            if (uploadedFiles.length > 0) {
+                editorSection.classList.remove('hidden');
+                renderFilesList();
+                showToast(`${newlyAddedCount}개의 문서가 업로드 큐에 추가되었습니다.`);
+            } else {
+                uploadSection.classList.remove('hidden');
+            }
+        }
+
+        // Helper: Generate sequential number array
+        function generateSequentialArray(start, end) {
+            const arr = [];
+            for (let i = start; i <= end; i++) {
+                arr.push(i);
+            }
+            return arr;
+        }
+
+        // Helper: Parse user-typed range like "1, 3, 5-8, 10" and output absolute page index lists (1-based)
+        function parsePageRangeString(rangeStr, maxPage) {
+            if (!rangeStr.trim()) return [];
+            
+            const pages = new Set();
+            const parts = rangeStr.split(',');
+
+            for (let part of parts) {
+                part = part.trim();
+                if (!part) continue;
+
+                // Match ranges like "5-8" or "5~8"
+                const rangeMatch = part.match(/^(\d+)\s*[-~]\s*(\d+)$/);
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1], 10);
+                    const end = parseInt(rangeMatch[2], 10);
+                    if (isNaN(start) || isNaN(end)) continue;
+
+                    const min = Math.min(start, end);
+                    const max = Math.max(start, end);
+
+                    for (let i = min; i <= max; i++) {
+                        if (i >= 1 && i <= maxPage) {
+                            pages.add(i);
+                        }
+                    }
+                } else {
+                    // Match single page "5"
+                    const singlePage = parseInt(part, 10);
+                    if (!isNaN(singlePage) && singlePage >= 1 && singlePage <= maxPage) {
+                        pages.add(singlePage);
+                    }
+                }
+            }
+
+            // Return sorted page indices
+            return Array.from(pages).sort((a, b) => a - b);
+        }
+
+        // Helper: Convert page index list to compressed string like "1, 3-5, 7"
+        function compressPageRangeArray(arr) {
+            if (arr.length === 0) return "";
+            const sorted = [...arr].sort((a, b) => a - b);
+            const ranges = [];
+            let start = sorted[0];
+            let end = sorted[0];
+
+            for (let i = 1; i < sorted.length; i++) {
+                if (sorted[i] === end + 1) {
+                    end = sorted[i];
+                } else {
+                    if (start === end) {
+                        ranges.push(`${start}`);
+                    } else {
+                        ranges.push(`${start}-${end}`);
+                    }
+                    start = sorted[i];
+                    end = sorted[i];
+                }
+            }
+            if (start === end) {
+                ranges.push(`${start}`);
+            } else {
+                ranges.push(`${start}-${end}`);
+            }
+            return ranges.join(", ");
+        }
+
+        // Live page range parsing listener (from input typing)
+        window.updatePageSelection = function(index, value) {
+            const fileItem = uploadedFiles[index];
+            fileItem.selectedPagesInput = value;
+            
+            // Map the parsed numbers
+            const parsedList = parsePageRangeString(value, fileItem.pageCount);
+            fileItem.parsedPages = parsedList;
+
+            // Update parsed indicator live
+            const indicator = document.getElementById(`parsed-indicator-${fileItem.id}`);
+            
+            if (parsedList.length === 0) {
+                indicator.innerText = "선택된 페이지 없음 (병합에서 제외됨)";
+                indicator.className = "text-xxs text-rose-500 font-medium mt-1";
+            } else {
+                indicator.innerText = `총 ${parsedList.length}개 페이지 선택됨 (${parsedList.join(', ')})`;
+                indicator.className = "text-xxs text-emerald-600 font-medium mt-1";
+            }
+
+            updateSummaryCalculations();
+        };
+
+        // Update overall summary calculations
+        function updateSummaryCalculations() {
+            let totalPagesSum = 0;
+            let targetPagesSum = 0;
+
+            uploadedFiles.forEach(item => {
+                totalPagesSum += item.pageCount;
+                targetPagesSum += item.parsedPages.length;
+            });
+
+            summaryFilesCount.innerText = `${uploadedFiles.length}개`;
+            summaryTotalPages.innerText = `${totalPagesSum}장`;
+            summaryTargetPages.innerText = `${targetPagesSum}장`;
+        }
+
+        // Render Dynamic List of PDF cards
+        function renderFilesList() {
+            filesContainer.innerHTML = '';
+            
+            if (uploadedFiles.length === 0) {
+                editorSection.classList.add('hidden');
+                uploadSection.classList.remove('hidden');
+                return;
+            }
+
+            uploadedFiles.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'bg-slate-50 border border-slate-200 p-4 rounded-2xl hover:border-violet-300 hover:bg-slate-50/50 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm';
+                
+                // Set default display status for the page count info
+                const statusText = item.parsedPages.length === 0 
+                    ? "선택된 페이지 없음 (병합에서 제외됨)" 
+                    : `총 ${item.parsedPages.length}개 페이지 선택됨 (${compressPageRangeArray(item.parsedPages)})`;
+                const statusColor = item.parsedPages.length === 0 ? "text-rose-500" : "text-emerald-600";
+
+                row.innerHTML = `
+                    <div class="flex items-start sm:items-center space-x-3 overflow-hidden w-full sm:w-auto">
+                        <!-- Index Label -->
+                        <div class="w-7 h-7 rounded-full bg-violet-100 text-violet-700 font-bold text-xs flex items-center justify-center flex-shrink-0 mt-1 sm:mt-0">
+                            ${index + 1}
+                        </div>
+                        
+                        <!-- Thumbnail Preview with hover modal action -->
+                        <div class="relative group cursor-pointer flex-shrink-0" onclick="openPreviewModal(${index})">
+                            <img src="${item.previewUrl}" alt="Preview" class="w-12 h-16 object-cover rounded bg-white border border-slate-200 shadow-sm group-hover:opacity-85 transition-opacity" />
+                            <div class="absolute inset-0 bg-slate-950/40 rounded opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                <i class="fa-solid fa-magnifying-glass-plus text-white text-xs"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- File Metadata -->
+                        <div class="overflow-hidden flex-grow">
+                            <p class="font-bold text-slate-800 text-xs sm:text-sm truncate max-w-[250px] sm:max-w-[320px]" title="${item.name}">${item.name}</p>
+                            <p class="text-xxs text-slate-400 mt-0.5">${item.size} MB · 총 ${item.pageCount}페이지</p>
+                            
+                            <!-- Page selector fields -->
+                            <div class="mt-2 flex flex-col">
+                                <label class="text-xxs font-semibold text-slate-400 uppercase tracking-wider mb-1">합칠 페이지 지정</label>
+                                <div class="flex items-center space-x-2">
+                                    <input type="text" 
+                                           id="page-input-${item.id}"
+                                           value="${item.selectedPagesInput}" 
+                                           oninput="updatePageSelection(${index}, this.value)"
+                                           placeholder="예: 1, 3-5, 7"
+                                           class="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs outline-none focus:ring-2 focus:ring-violet-500 w-full sm:w-48 font-medium text-slate-800">
+                                    <button onclick="openPreviewModal(${index})" class="text-xxs font-bold text-violet-600 hover:text-violet-800 flex items-center space-x-1 flex-shrink-0 py-1.5 px-3 rounded-lg bg-violet-50 hover:bg-violet-100 transition-colors">
+                                        <i class="fa-solid fa-square-pointer"></i>
+                                        <span>페이지 선택</span>
+                                    </button>
+                                </div>
+                                <span id="parsed-indicator-${item.id}" class="text-xxs ${statusColor} font-medium mt-1 leading-relaxed">${statusText}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Controls -->
+                    <div class="flex items-center space-x-1.5 self-end sm:self-center flex-shrink-0">
+                        <!-- Move Up -->
+                        <button onclick="moveItem(${index}, -1)" ${index === 0 ? 'disabled' : ''} 
+                                class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-violet-600 hover:bg-violet-50 transition-colors flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none">
+                            <i class="fa-solid fa-arrow-up text-xs"></i>
+                        </button>
+                        
+                        <!-- Move Down -->
+                        <button onclick="moveItem(${index}, 1)" ${index === uploadedFiles.length - 1 ? 'disabled' : ''} 
+                                class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-violet-600 hover:bg-violet-50 transition-colors flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none">
+                            <i class="fa-solid fa-arrow-down text-xs"></i>
+                        </button>
+                        
+                        <!-- Remove -->
+                        <button onclick="removeItem(${index})" 
+                                class="w-8 h-8 rounded-lg bg-white border border-rose-200 text-rose-500 hover:text-white hover:bg-rose-500 transition-colors flex items-center justify-center">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                
+                filesContainer.appendChild(row);
+            });
+
+            updateSummaryCalculations();
+        }
+
+        // Move item index in state list
+        window.moveItem = function(index, direction) {
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= uploadedFiles.length) return;
+
+            const temp = uploadedFiles[index];
+            uploadedFiles[index] = uploadedFiles[targetIndex];
+            uploadedFiles[targetIndex] = temp;
+
+            renderFilesList();
+        };
+
+        // Remove item from state list
+        window.removeItem = function(index) {
+            uploadedFiles.splice(index, 1);
+            renderFilesList();
+            showToast('파일이 대기열에서 제거되었습니다.');
+        };
+
+        // Reset All State
+        btnClearAll.addEventListener('click', () => {
+            uploadedFiles = [];
+            pdfFileInput.value = '';
+            renderFilesList();
+            showToast('대기열이 완벽히 비워졌습니다.');
+        });
+
+        // ----------------- PDF Preview & Page Selector Modal -----------------
+        window.openPreviewModal = async function(index) {
+            const fileItem = uploadedFiles[index];
+            if (!fileItem) return;
+
+            currentEditingFileIndex = index;
+            tempSelectedPages = new Set(fileItem.parsedPages);
+
+            loadingSection.classList.remove('hidden');
+            loadingText.innerText = `선택용 전체 페이지 타일을 그리는 중...`;
+
+            try {
+                // Initialize pdfjs instance for rendering
+                const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(fileItem.arrayBuffer) }).promise;
+                
+                modalTitle.innerText = `[페이지 선택] ${fileItem.name}`;
+                modalSubtitle.innerText = `파일 크기: ${fileItem.size} MB  |  전체 페이지: ${fileItem.pageCount}장`;
+
+                modalGrid.innerHTML = '';
+                modalTotalCount.innerText = fileItem.pageCount;
+                updateModalSelectionCount();
+
+                // Show Modal Container
+                previewModal.classList.remove('hidden');
+                previewModal.classList.add('flex');
+
+                // Render page previews sequentially
+                for (let i = 1; i <= fileItem.pageCount; i++) {
+                    const page = await pdfDoc.getPage(i);
+                    const viewport = page.getViewport({ scale: 0.35 }); // Ideal size for grid item
+
+                    // Grid Item Container
+                    const itemContainer = document.createElement('div');
+                    itemContainer.className = 'relative bg-white p-2 rounded-xl border border-slate-200 hover:border-violet-400 cursor-pointer transition-all flex flex-col items-center group shadow-sm select-none';
+                    itemContainer.dataset.pageNum = i;
+
+                    // Selection state classes
+                    if (tempSelectedPages.has(i)) {
+                        itemContainer.classList.add('ring-2', 'ring-violet-500', 'bg-violet-50/20');
+                    }
+
+                    // Canvas Element
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'w-full h-auto border border-slate-100 rounded bg-white shadow-inner';
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+                    // Hover Selector Checkbox Overlay
+                    const overlay = document.createElement('div');
+                    overlay.className = 'absolute top-3 right-3 z-10';
+
+                    const chk = document.createElement('input');
+                    chk.type = 'checkbox';
+                    chk.className = 'w-5 h-5 text-violet-600 rounded focus:ring-violet-500 border-slate-300 cursor-pointer shadow';
+                    chk.checked = tempSelectedPages.has(i);
+                    chk.id = `modal-chk-${i}`;
+                    
+                    overlay.appendChild(chk);
+                    itemContainer.appendChild(canvas);
+                    itemContainer.appendChild(overlay);
+
+                    // Page Number badge
+                    const badge = document.createElement('div');
+                    badge.className = `mt-2 text-xxs font-bold px-2 py-0.5 rounded-full ${tempSelectedPages.has(i) ? 'bg-violet-600 text-white' : 'bg-slate-200 text-slate-700'}`;
+                    badge.id = `modal-badge-${i}`;
+                    badge.innerText = `${i} 페이지`;
+                    itemContainer.appendChild(badge);
+
+                    // Add click event on the entire card
+                    itemContainer.addEventListener('click', (e) => {
+                        if (e.target !== chk) {
+                            chk.checked = !chk.checked;
+                        }
+                        toggleModalPageSelection(i, chk.checked, itemContainer, badge);
+                    });
+
+                    modalGrid.appendChild(itemContainer);
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast('페이지 미리보기를 읽어들이지 못했습니다.', false);
+                closePreviewModal();
+            } finally {
+                loadingSection.classList.add('hidden');
+            }
+        };
+
+        // Toggle state of a page in the modal
+        function toggleModalPageSelection(pageNum, isSelected, container, badge) {
+            if (isSelected) {
+                tempSelectedPages.add(pageNum);
+                container.classList.add('ring-2', 'ring-violet-500', 'bg-violet-50/20');
+                badge.classList.remove('bg-slate-200', 'text-slate-700');
+                badge.classList.add('bg-violet-600', 'text-white');
+            } else {
+                tempSelectedPages.delete(pageNum);
+                container.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/20');
+                badge.classList.remove('bg-violet-600', 'text-white');
+                badge.classList.add('bg-slate-200', 'text-slate-700');
+            }
+            updateModalSelectionCount();
+        }
+
+        // Update modal counters
+        function updateModalSelectionCount() {
+            modalSelectedCount.innerText = tempSelectedPages.size;
+        }
+
+        // Select All inside Modal
+        btnModalSelectAll.addEventListener('click', () => {
+            const totalCount = parseInt(modalTotalCount.innerText);
+            for (let i = 1; i <= totalCount; i++) {
+                tempSelectedPages.add(i);
+                
+                const chk = document.getElementById(`modal-chk-${i}`);
+                if (chk) chk.checked = true;
+
+                const card = modalGrid.querySelector(`[data-page-num="${i}"]`);
+                if (card) card.classList.add('ring-2', 'ring-violet-500', 'bg-violet-50/20');
+
+                const badge = document.getElementById(`modal-badge-${i}`);
+                if (badge) {
+                    badge.classList.remove('bg-slate-200', 'text-slate-700');
+                    badge.classList.add('bg-violet-600', 'text-white');
+                }
+            }
+            updateModalSelectionCount();
+        });
+
+        // Deselect All inside Modal
+        btnModalDeselectAll.addEventListener('click', () => {
+            const totalCount = parseInt(modalTotalCount.innerText);
+            tempSelectedPages.clear();
+            
+            for (let i = 1; i <= totalCount; i++) {
+                const chk = document.getElementById(`modal-chk-${i}`);
+                if (chk) chk.checked = false;
+
+                const card = modalGrid.querySelector(`[data-page-num="${i}"]`);
+                if (card) card.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/20');
+
+                const badge = document.getElementById(`modal-badge-${i}`);
+                if (badge) {
+                    badge.classList.remove('bg-violet-600', 'text-white');
+                    badge.classList.add('bg-slate-200', 'text-slate-700');
+                }
+            }
+            updateModalSelectionCount();
+        });
+
+        // Apply selected pages from Modal to Global State
+        btnModalApply.addEventListener('click', () => {
+            if (currentEditingFileIndex === null) return;
+            
+            const fileItem = uploadedFiles[currentEditingFileIndex];
+            const sortedPages = Array.from(tempSelectedPages).sort((a, b) => a - b);
+            
+            fileItem.parsedPages = sortedPages;
+            fileItem.selectedPagesInput = compressPageRangeArray(sortedPages);
+
+            // Close Modal
+            closePreviewModal();
+
+            // Rerender list to reflect changes
+            renderFilesList();
+            showToast('페이지 선택 사항이 성공적으로 적용되었습니다!');
+        });
+
+        window.closePreviewModal = function() {
+            previewModal.classList.add('hidden');
+            previewModal.classList.remove('flex');
+            modalGrid.innerHTML = '';
+            currentEditingFileIndex = null;
+        };
+
+        // Close modal on background click
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) {
+                closePreviewModal();
+            }
+        });
+
+        // ----------------- Run Page Extract & Merge Mechanism -----------------
+        btnMerge.addEventListener('click', async () => {
+            // Filter files which have at least 1 page chosen
+            const validActiveFiles = uploadedFiles.filter(item => item.parsedPages.length > 0);
+
+            if (validActiveFiles.length === 0) {
+                showToast('페이지가 1개 이상 선택된 파일이 존재해야 병합이 가능합니다.', false);
+                return;
+            }
+
+            let outputName = outputFilenameInput.value.trim();
+            if (!outputName) {
+                outputName = 'merged_document';
+            }
+
+            btnMerge.disabled = true;
+            btnMerge.classList.add('opacity-50', 'cursor-not-allowed');
+            mergeProgressContainer.classList.remove('hidden');
+
+            try {
+                // Initialize clean target PDF document
+                const mergedPdf = await PDFLib.PDFDocument.create();
+                const totalActiveFiles = validActiveFiles.length;
+
+                for (let i = 0; i < totalActiveFiles; i++) {
+                    const progress = Math.round((i / totalActiveFiles) * 100);
+                    mergeProgressBar.style.width = `${progress}%`;
+                    mergeProgressPercent.innerText = `${progress}%`;
+
+                    const currentItem = validActiveFiles[i];
+                    
+                    // Load individual source PDF
+                    const docToCopy = await PDFLib.PDFDocument.load(currentItem.arrayBuffer);
+                    
+                    // Map chosen pages to 0-based indices for pdf-lib copyPages API
+                    const selected0BasedIndices = currentItem.parsedPages.map(page => page - 1);
+                    
+                    // Perform selective copy process across documents
+                    const copiedPages = await mergedPdf.copyPages(docToCopy, selected0BasedIndices);
+                    
+                    // Inject selected pages into target container
+                    copiedPages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                // Finish Progress UI
+                mergeProgressBar.style.width = '100%';
+                mergeProgressPercent.innerText = '100%';
+
+                // Export generated stream
+                const mergedPdfBytes = await mergedPdf.save();
+                const mergedBlob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+
+                // Automatic direct download flow
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(mergedBlob);
+                downloadLink.download = `${outputName}.pdf`;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                
+                // Release memory pointer
+                URL.revokeObjectURL(downloadLink.href);
+
+                showToast('선택한 페이지들이 성공적으로 추출 및 병합되어 저장되었습니다!');
+            } catch (err) {
+                console.error(err);
+                showToast('병합 처리 도중 에러가 발생했습니다. (암호 파일 확인 요망)', false);
+            } finally {
+                btnMerge.disabled = false;
+                btnMerge.classList.remove('opacity-50', 'cursor-not-allowed');
+                setTimeout(() => {
+                    mergeProgressContainer.classList.add('hidden');
+                    mergeProgressBar.style.width = '0%';
+                    mergeProgressPercent.innerText = '0%';
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

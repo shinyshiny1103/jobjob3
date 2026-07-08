@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>제주 고령 인구(65/80/85/100) 인포그래픽</title>
+  <style>
+    :root{
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --ink-1: #0a0a0a;
+      --ink-2: #404040;
+      --ink-3: #737373;
+      --line: #e5e5e5;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --accent-1: #10b981;
+      --accent-2: #f59e0b;
+      --accent-3: #ec4899;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(0,0,0,0.04);
+      --container: 1100px;
+      --pad: clamp(20px, 5vw, 64px);
+      --section-gap: clamp(72px, 9vw, 128px);
+      --font: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+      --font-num: "Inter", -apple-system, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg: #0b0b10;
+        --surface: #12121a;
+        --ink-1: #f4f4f6;
+        --ink-2: #c9c9d1;
+        --ink-3: #8b8b97;
+        --line: rgba(255,255,255,0.12);
+        --primary: #8180ff;
+        --primary-soft: rgba(129,128,255,0.16);
+        --accent-1: #34d399;
+        --accent-2: #fbbf24;
+        --accent-3: #fb7185;
+        --shadow: 0 1px 2px rgba(0,0,0,0.35);
+      }
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin:0;
+      background: var(--bg);
+      color: var(--ink-2);
+      font-family: var(--font);
+      line-height: 1.65;
+    }
+    .wrap{
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 var(--pad) 88px;
+    }
+    header{
+      padding-top: clamp(32px, 4vw, 56px);
+    }
+    .eyebrow{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      padding: 10px 14px;
+      background: var(--primary-soft);
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
+      border-radius: 999px;
+      color: var(--ink-2);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .dot{
+      width:10px;height:10px;border-radius:50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+    h1{
+      margin: 18px 0 0;
+      font-size: clamp(40px, 5vw, 64px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink-1);
+      line-height: 1.05;
+    }
+    .sub{
+      margin: 14px 0 0;
+      font-size: 16px;
+      color: var(--ink-2);
+      max-width: 62ch;
+    }
+    .sub strong{ color: var(--ink-1); }
+    .grid-hero{
+      margin-top: clamp(22px, 3.5vw, 34px);
+      display:grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 940px){
+      .grid-hero{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      transition: transform 0.2s;
+    }
+    .card.hoverable:hover{
+      transform: translateY(-2px);
+    }
+
+    .section{
+      margin-top: var(--section-gap);
+    }
+    .section-title{
+      display:flex;
+      align-items:flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .section-title h2{
+      margin:0;
+      font-size: clamp(28px, 3.5vw, 40px);
+      font-weight: 700;
+      color: var(--ink-1);
+      letter-spacing: -0.02em;
+    }
+    .section-title .meta{
+      color: var(--ink-3);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 14px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Pattern A: Big Number */
+    .bigrow{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 980px){
+      .bigrow{ grid-template-columns: 1fr; }
+    }
+    .big{
+      position: relative;
+      overflow:hidden;
+      padding: 18px 18px 16px;
+      border-radius: var(--radius);
+      background:
+        radial-gradient(120px 120px at 12% 20%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 60%),
+        radial-gradient(140px 140px at 90% 10%, color-mix(in srgb, var(--accent-1) 18%, transparent), transparent 60%),
+        var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      min-height: 168px;
+      display:flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .big .num{
+      font-family: var(--font-num);
+      font-size: clamp(56px, 7.5vw, 96px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+      margin: 0;
+      color: var(--primary);
+    }
+    .big .num.alt1{ color: var(--accent-1); }
+    .big .num.alt2{ color: var(--accent-3); }
+    .big .label{
+      margin-top: 6px;
+      font-weight: 900;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+      display:flex;
+      align-items: center;
+      gap:10px;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 92%, var(--primary-soft));
+      color: var(--ink-2);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .big .desc{
+      margin: 10px 0 0;
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    /* Pattern B: Donut (conic-gradient) */
+    .donut-grid{
+      display:grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 940px){
+      .donut-grid{ grid-template-columns: 1fr; }
+    }
+    .donut-card{
+      padding: 18px;
+      background:
+        radial-gradient(280px 280px at 20% 10%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 60%),
+        radial-gradient(260px 260px at 80% 20%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 55%),
+        var(--surface);
+    }
+    .donut-wrap{
+      display:flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0;
+    }
+    .donut{
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) 0 78%, var(--line) 78% 100%);
+      position: relative;
+      display:grid;
+      place-items:center;
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line));
+      box-shadow: inset 0 0 0 10px color-mix(in srgb, var(--surface) 88%, transparent);
+    }
+    .donut::before{
+      content:"";
+      position:absolute;
+      inset: 18px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .donut .center{
+      position:relative;
+      z-index: 1;
+      text-align:center;
+    }
+    .donut .pct{
+      font-family: var(--font-num);
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--primary);
+      line-height: 1;
+      margin:0;
+    }
+    .donut .pct small{
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--ink-2);
+    }
+    .donut .cap{
+      margin-top: 6px;
+      color: var(--ink-3);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      font-size: 14px;
+    }
+    .right-copy h3{
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+    }
+    .right-copy p{
+      margin: 10px 0 0;
+      color: var(--ink-2);
+      font-weight: 650;
+    }
+    .keylist{
+      margin-top: 14px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .keyitem{
+      display:flex;
+      gap: 12px;
+      align-items:flex-start;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--primary-soft) 38%, var(--surface));
+    }
+    .mark{
+      width: 28px; height: 28px;
+      border-radius: 10px;
+      display:grid; place-items:center;
+      font-weight: 900;
+      color: var(--ink-1);
+      background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line));
+      flex: 0 0 auto;
+    }
+    .keyitem .t{
+      font-weight: 900;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+      margin:0;
+      font-size: 14px;
+    }
+    .keyitem .d{
+      margin: 2px 0 0;
+      color: var(--ink-3);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Pattern C: Bar chart (CSS bar) */
+    .bar-card{ padding: 18px; }
+    .bar-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .bar-row{
+      display:grid;
+      grid-template-columns: 150px 1fr 90px;
+      gap: 12px;
+      align-items:center;
+    }
+    @media (max-width: 700px){
+      .bar-row{ grid-template-columns: 120px 1fr 82px; }
+    }
+    .bar-label{
+      font-weight: 900;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+      display:flex;
+      align-items: center;
+      gap:10px;
+    }
+    .swatch{
+      width: 12px; height: 12px; border-radius: 4px;
+      background: var(--primary);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 14%, transparent);
+    }
+    .bar-track{
+      height: 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--line) 70%, transparent);
+      border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+      overflow:hidden;
+      position: relative;
+    }
+    .bar-fill{
+      height: 100%;
+      width: var(--w);
+      background: linear-gradient(90deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 75%, var(--accent-1)) 100%);
+      border-radius: 999px;
+    }
+    .bar-val{
+      text-align:right;
+      font-family: var(--font-num);
+      font-weight: 900;
+      color: var(--ink-2);
+      letter-spacing: -0.01em;
+      font-size: 14px;
+    }
+    .bar-title{
+      display:flex; align-items:flex-start; justify-content: space-between; gap: 12px;
+    }
+    .bar-title p{
+      margin: 8px 0 0;
+      color: var(--ink-3);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent-2) 16%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--accent-2) 30%, var(--line));
+      font-weight: 900;
+      color: var(--ink-1);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    /* Pattern D: Timeline / flow */
+    .flow{
+      display:flex;
+      gap: 12px;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      overflow:auto;
+      padding-bottom: 6px;
+    }
+    .flow-step{
+      min-width: 220px;
+      flex: 0 0 auto;
+      padding: 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(200px 120px at 10% 10%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
+        var(--surface);
+      position: relative;
+    }
+    .flow-step:not(:first-child)::before{
+      content:"→";
+      position:absolute;
+      left: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-3);
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .numbadge{
+      width: 40px; height: 40px;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--line));
+      display:grid; place-items:center;
+      font-family: var(--font-num);
+      font-weight: 1000;
+      color: var(--primary);
+      box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--primary) 10%, transparent);
+    }
+    .flow-step h3{
+      margin: 10px 0 6px;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+    }
+    .tags{
+      display:flex; flex-wrap: wrap; gap: 8px;
+    }
+    .tag{
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 90%, var(--primary-soft));
+      color: var(--ink-2);
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .flow-intro{
+      display:flex; align-items:center; justify-content: space-between; gap: 12px; margin-bottom: 14px;
+    }
+    .flow-intro .hint{
+      color: var(--ink-3);
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    /* Pattern E: Compare contrast */
+    .compare{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px){
+      .compare{ grid-template-columns: 1fr; }
+    }
+    .side{
+      padding: 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      position: relative;
+      overflow:hidden;
+      box-shadow: var(--shadow);
+    }
+    .side.neg{
+      background:
+        radial-gradient(240px 120px at 15% 20%, color-mix(in srgb, var(--accent-3) 22%, transparent), transparent 60%),
+        var(--surface);
+    }
+    .side.pos{
+      background:
+        radial-gradient(240px 120px at 15% 20%, color-mix(in srgb, var(--accent-1) 22%, transparent), transparent 60%),
+        var(--surface);
+    }
+    .side h3{
+      margin:0;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink-1);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .side.neg h3{ color: var(--accent-3); }
+    .side.pos h3{ color: var(--accent-1); }
+    .side .kw{
+      margin-top: 10px;
+      color: var(--ink-3);
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .side .bigquote{
+      margin-top: 18px;
+      font-size: 18px;
+      font-weight: 950;
+      letter-spacing: -0.01em;
+      color: var(--ink-1);
+    }
+    .side .list{
+      margin-top: 12px;
+      display:flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip{
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 92%, var(--primary-soft));
+      font-weight: 900;
+      color: var(--ink-2);
+      font-size: 13px;
+    }
+
+    /* Pattern F: Icon boxes grid (emoji only) */
+    .icon-grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 980px){
+      .icon-grid{ grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px){
+      .icon-grid{ grid-template-columns: 1fr; }
+    }
+    .iconbox{
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .ico{
+      font-size: 3em;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .iconbox .t{
+      font-weight: 950;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+      margin-top: 6px;
+    }
+    .iconbox .d{
+      margin-top: 6px;
+      color: var(--ink-3);
+      font-weight: 750;
+      font-size: 13px;
+    }
+
+    /* Pattern G: Core insight box */
+    .insight{
+      padding: 22px 18px;
+      border-radius: var(--radius);
+      border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line));
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 12px 35px color-mix(in srgb, var(--primary) 26%, transparent);
+      display:grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+      align-items:center;
+    }
+    @media (max-width: 900px){
+      .insight{ grid-template-columns: 1fr; }
+    }
+    .insight blockquote{
+      margin:0;
+      padding:0;
+      font-size: 30px;
+      line-height: 1.25;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .insight .src{
+      margin-top: 10px;
+      color: color-mix(in srgb, white 85%, var(--primary-soft));
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .insight .sidecard{
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.20);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .dl{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .dl .row{
+      display:flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      border-bottom: 1px dashed rgba(255,255,255,0.25);
+      padding-bottom: 8px;
+    }
+    .dl .row:last-child{
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .dl .k{
+      font-weight: 900;
+      color: rgba(255,255,255,0.92);
+      font-size: 13px;
+    }
+    .dl .v{
+      font-family: var(--font-num);
+      font-weight: 1000;
+      letter-spacing: -0.02em;
+      color: white;
+      font-size: 18px;
+    }
+
+    /* File cards */
+    .filegrid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 980px){
+      .filegrid{ grid-template-columns: 1fr; }
+    }
+    .filecard{
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow:hidden;
+    }
+    .filecard::after{
+      content:"";
+      position:absolute;
+      inset: -80px -60px auto auto;
+      width: 220px; height: 220px;
+      background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent-2) 28%, transparent), transparent 62%);
+      pointer-events:none;
+    }
+    .filetitle{
+      font-weight: 1000;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+      margin-top: 8px;
+      line-height: 1.2;
+    }
+    .filesub{
+      margin-top: 10px;
+      color: var(--ink-3);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .filebadge{
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filetag{
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface));
+      color: var(--ink-2);
+      font-weight: 900;
+      font-size: 12px;
+    }
+
+    footer{
+      margin-top: 64px;
+      color: var(--ink-3);
+      font-weight: 750;
+      font-size: 13px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .smallcaps{
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 950;
+      color: var(--ink-2);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow"><span class="dot"></span> 2021~2025 제주(읍·면·동) 65/80/85/100세 구조</div>
+      <h1>늘어나는 규모, 두꺼워지는 85세 전환</h1>
+      <p class="sub">
+        이 페이지는 <strong>연도(2021~2025)</strong>, <strong>시(제주시/서귀포시)</strong>, <strong>구분(읍·면·동)</strong>을 바탕으로
+        합계 증가, 연령대 구성 변화, 권역별 속도, 2025년 집중 지역을 한 화면에 압축했습니다.
+      </p>
+      <div class="grid-hero">
+        <div class="card hoverable" style="padding:18px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+            <div>
+              <div class="smallcaps" style="font-size:12px;">데이터 맥락</div>
+              <div style="margin-top:8px;font-weight:950;color:var(--ink-1);letter-spacing:-0.01em;font-size:18px;">
+                65세+80세+85세+100세만 포함된 “지정 연령대 수요 구조”
+              </div>
+              <div style="margin-top:10px;color:var(--ink-3);font-weight:800;font-size:14px;">
+                전체 노인 인구로 일반화하기보다, <span style="color:var(--ink-1);font-weight:950;">해당 연령대의 수요 패턴</span>으로 해석하는 것이 정확합니다.
+              </div>
+            </div>
+            <div class="pill" style="background:color-mix(in srgb, var(--accent-1) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-1) 30%, var(--line));">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-1);display:inline-block;"></span>
+              215행 구조
+            </div>
+          </div>
+        </div>
+
+        <div class="card hoverable" style="padding:18px;background:radial-gradient(260px 160px at 20% 20%, color-mix(in srgb, var(--accent-3) 18%, transparent), transparent 60%), var(--surface);">
+          <div class="smallcaps" style="font-size:12px;">분석 목표</div>
+          <div style="margin-top:8px;font-weight:1000;color:var(--ink-1);letter-spacing:-0.01em;font-size:18px;">
+            4개 축을 연결해 “우선순위”를 설계
+          </div>
+          <div style="margin-top:10px;color:var(--ink-3);font-weight:850;font-size:14px;">
+            (1) 증가(2) 구성(3) 권역 속도(4) 2025 집중
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>2021→2025: 전체가 멈추지 않고 누적 증가</h2>
+        <div class="meta">Big Number로 페이지 골격 고정</div>
+      </div>
+
+      <div class="bigrow">
+        <div class="big">
+          <div>
+            <div class="pill" style="background:color-mix(in srgb, var(--primary-soft) 70%, var(--surface));">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--primary);display:inline-block;"></span>
+              2025년 합계
+            </div>
+            <p class="num" style="margin-top:10px;">185,131명</p>
+            <div class="label">총 규모 <span style="color:var(--primary);">+8,361</span></div>
+          </div>
+          <div class="desc">전년 대비 증가가 매년 이어지며, 단기 변동보다 구조적 상승에 가깝습니다.</div>
+        </div>
+
+        <div class="big">
+          <div>
+            <div class="pill" style="background:color-mix(in srgb, var(--accent-1) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-1) 30%, var(--line));">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-1);display:inline-block;"></span>
+              2021→2025 변화
+            </div>
+            <p class="num alt1" style="margin-top:10px;">+30,815명</p>
+            <div class="label">누적 증가 <span style="color:var(--accent-1);">+20.0%</span></div>
+          </div>
+          <div class="desc">“증가가 멈추지 않음”이 핵심. 정책·운영은 증가 추세를 기본값으로 잡아야 합니다.</div>
+        </div>
+
+        <div class="big">
+          <div>
+            <div class="pill" style="background:color-mix(in srgb, var(--accent-3) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-3) 30%, var(--line));">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-3);display:inline-block;"></span>
+              연간 증감 폭 확대
+            </div>
+            <p class="num alt2" style="margin-top:10px;">+7,299→+8,361</p>
+            <div class="label">전년 대비 증가 <span style="color:var(--accent-3);">폭 확대</span></div>
+          </div>
+          <div class="desc">증가율이 커지는 흐름. 특히 “예산·인력”은 고정 목표가 아니라 증감 기반으로 설계가 필요합니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>구성의 변화: 65세 비중↑, 80세 비중↓, 85세 비중↑</h2>
+        <div class="meta">Donut(점유)로 ‘비중’만 압축</div>
+      </div>
+
+      <div class="donut-grid">
+        <div class="card donut-card">
+          <div class="donut-wrap">
+            <!-- 2025 65세 비중 약 72.1% -->
+            <div class="donut" role="img" aria-label="2025년 65세 비중 72.1%">
+              <div class="center">
+                <p class="pct">72.1<small>%</small></p>
+                <div class="cap">65세 점유율(2025)</div>
+              </div>
+            </div>
+          </div>
+          <div class="keylist">
+            <div class="keyitem">
+              <div class="mark" aria-hidden="true">1</div>
+              <div>
+                <p class="t">65세</p>
+                <div class="d">2021 약 71.7% → 2025 약 72.1% (소폭 두꺼워짐)</div>
+              </div>
+            </div>
+            <div class="keyitem" style="background:color-mix(in srgb, var(--accent-3) 10%, var(--surface));">
+              <div class="mark" aria-hidden="true" style="background:color-mix(in srgb, var(--accent-3) 16%, var(--surface)); border-color:color-mix(in srgb, var(--accent-3) 32%, var(--line)); color:var(--accent-3);">2</div>
+              <div>
+                <p class="t">80세</p>
+                <div class="d">2021 약 19.2% → 2025 약 18.4% (소폭 하락)</div>
+              </div>
+            </div>
+            <div class="keyitem" style="background:color-mix(in srgb, var(--accent-1) 10%, var(--surface));">
+              <div class="mark" aria-hidden="true" style="background:color-mix(in srgb, var(--accent-1) 16%, var(--surface)); border-color:color-mix(in srgb, var(--accent-1) 32%, var(--line)); color:var(--accent-1);">3</div>
+              <div>
+                <p class="t">85세</p>
+                <div class="d">2021 약 9.0% → 2025 약 9.3% (점진적으로 두꺼워짐)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card hoverable" style="padding:18px;background:radial-gradient(320px 220px at 70% 10%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 60%), var(--surface);">
+          <div class="right-copy">
+            <h3>한 문장 해석</h3>
+            <p>
+              전체가 커지는 와중에도 <strong style="color:var(--ink-1);">65세 비중은 조금 더 두꺼워지고</strong>,
+              <strong style="color:var(--accent-1);">85세 비중은 점진적으로 두꺼워져</strong> “전환 강도”가 누적됩니다.
+            </p>
+
+            <div style="margin-top:16px; display:grid; gap:12px;">
+              <div class="bar-title">
+                <div>
+                  <div class="badge" style="background:color-mix(in srgb, var(--accent-1) 16%, var(--surface)); border-color:color-mix(in srgb, var(--accent-1) 30%, var(--line));">
+                    <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-1);display:inline-block;"></span>
+                    실무 운영 포인트
+                  </div>
+                  <p>“노인 전체”가 아니라, <strong style="color:var(--ink-1);">85세를 경보 지표</strong>로 운용하면 타이밍이 빨라집니다.</p>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <span class="tag" style="background:color-mix(in srgb, var(--primary-soft) 55%, var(--surface));">구성</span>
+                <span class="tag" style="background:color-mix(in srgb, var(--accent-2) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-2) 30%, var(--line));">전환</span>
+                <span class="tag" style="background:color-mix(in srgb, var(--accent-1) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-1) 30%, var(--line));">강도</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>연령대별 성장률: 85세가 상대적으로 가장 빠름</h2>
+        <div class="meta">Bar(비교)로 증감 구조를 즉시 파악</div>
+      </div>
+
+      <div class="card bar-card hoverable">
+        <div class="bar-title">
+          <div>
+            <div class="smallcaps" style="font-size:12px;">2021 → 2025 증감률(증감 규모 동시 반영)</div>
+            <p>
+              절대 증가(명)와 함께, “어디가 더 빠르게 두꺼워지는지”를 비교합니다.
+            </p>
+          </div>
+          <div class="badge" style="background:color-mix(in srgb, var(--accent-2) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-2) 30%, var(--line));">
+            성장률 TOP: 85세
+          </div>
+        </div>
+
+        <div class="bar-grid" aria-label="연령대별 성장률 비교 막대 차트">
+          <!-- w values chosen for visual proportion (not required to be exact) -->
+          <div class="bar-row">
+            <div class="bar-label"><span class="swatch" style="background:var(--primary)"></span>65세</div>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--w: 82%;"></div></div>
+            <div class="bar-val">+20.7%</div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-label"><span class="swatch" style="background:var(--accent-1)"></span>80세</div>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--w: 63%; background:linear-gradient(90deg, var(--accent-1) 0%, color-mix(in srgb, var(--accent-1) 75%, var(--primary)) 100%);"></div></div>
+            <div class="bar-val">+15.2%</div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-label"><span class="swatch" style="background:var(--accent-2)"></span>85세</div>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--w: 100%; background:linear-gradient(90deg, var(--accent-2) 0%, color-mix(in srgb, var(--accent-2) 75%, var(--primary)) 100%);"></div></div>
+            <div class="bar-val">+24.6%</div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-label"><span class="swatch" style="background:var(--accent-3)"></span>100세</div>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--w: 20%; background:linear-gradient(90deg, var(--accent-3) 0%, color-mix(in srgb, var(--accent-3) 70%, var(--primary)) 100%);"></div></div>
+            <div class="bar-val">+1.0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>권역 속도 연결: 제주시 규모↑, 서귀포시도 증가 흐름 유지</h2>
+        <div class="meta">Process Flow로 ‘해석 순서’ 강제</div>
+      </div>
+
+      <div class="flow-intro">
+        <div style="font-weight:1000;color:var(--ink-1);letter-spacing:-0.01em;font-size:18px;">
+          “증가율”과 “절대규모”를 동시에 보며 우선순위를 정하는 순서
+        </div>
+        <div class="hint">단계마다 핵심 수치(증감, 증감률)를 연결</div>
+      </div>
+
+      <div class="flow" aria-label="권역 해석 프로세스 플로우">
+        <div class="flow-step">
+          <div class="numbadge">1</div>
+          <h3>총량 확인</h3>
+          <div class="tags">
+            <span class="tag">제주시 102,458→123,647</span>
+            <span class="tag">서귀포시 51,858→61,484</span>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="numbadge">2</div>
+          <h3>속도 비교</h3>
+          <div class="tags">
+            <span class="tag">제주시 +20.7%</span>
+            <span class="tag">서귀포시 +18.6%</span>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="numbadge">3</div>
+          <h3>연령대별 신호</h3>
+          <div class="tags">
+            <span class="tag">서귀포시: 85세 증가율 더 두드러짐</span>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="numbadge">4</div>
+          <h3>표본 민감도 보정</h3>
+          <div class="tags">
+            <span class="tag">100세: 서귀포시 74→60 (-14)</span>
+            <span class="tag">절대수 특성</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>문제 vs 해결: 100세는 단독 지표로 오해하면 위험</h2>
+        <div class="meta">Compare(전/후, 부정/긍정)로 판단 기준 고정</div>
+      </div>
+
+      <div class="compare">
+        <div class="side neg">
+          <h3>문제 신호</h3>
+          <div class="kw">작은 절대수 → 변동 민감</div>
+          <div class="bigquote">100세 비중은 약 0.1% 전후</div>
+          <div class="list">
+            <span class="chip" style="border-color:color-mix(in srgb, var(--accent-3) 34%, var(--line));">정책 착각</span>
+            <span class="chip" style="border-color:color-mix(in srgb, var(--accent-3) 34%, var(--line));">단독 우선순위</span>
+            <span class="chip" style="border-color:color-mix(in srgb, var(--accent-3) 34%, var(--line));">해석 과잉</span>
+          </div>
+        </div>
+
+        <div class="side pos">
+          <h3>해결 방식</h3>
+          <div class="kw">상위 연령대와 조합 해석</div>
+          <div class="bigquote">65세(기반) + 85세(전환/강도)</div>
+          <div class="list">
+            <span class="chip" style="border-color:color-mix(in srgb, var(--accent-1) 34%, var(--line));">운영 설계</span>
+            <span class="chip" style="border-color:color-mix(in srgb, var(--accent-1) 34%, var(--line));">타이밍 확보</span>
+            <span class="chip" style="border-color:color-mix(in srgb, var(--accent-1) 34%, var(--line));">리스크 감소</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>2025 집중 지역: 65세 상위는 읍(애월) + 동(생활권) 결합</h2>
+        <div class="meta">Icon Grid로 ‘어디가 집중되는지’ 분류화</div>
+      </div>
+
+      <div class="icon-grid" aria-label="2025 집중 지역 분류 아이콘 박스">
+        <div class="iconbox">
+          <div class="ico">🏘️</div>
+          <div class="t">애월읍(1위)</div>
+          <div class="d">7,994명 — 읍 단위 대규모 기반</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🏢</div>
+          <div class="t">이도2동(2위)</div>
+          <div class="d">7,479명 — 동 단위 생활권 중심</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🏥</div>
+          <div class="t">노형동(3위)</div>
+          <div class="d">6,887명 — 서비스 접근성 영향</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🚉</div>
+          <div class="t">일도2동(4위)</div>
+          <div class="d">6,733명 — 권역 운영 최우선 후보</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🛍️</div>
+          <div class="t">연동(5위)</div>
+          <div class="d">6,267명 — 생활권 결집 구간</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🧭</div>
+          <div class="t">100세(상위권)</div>
+          <div class="d">애월 15·조천 14·노형 12…(표본 민감)</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🧩</div>
+          <div class="t">해석 규칙</div>
+          <div class="d">65세 기반 + 85세 강도 같이 보아야 함</div>
+        </div>
+        <div class="iconbox">
+          <div class="ico">🎯</div>
+          <div class="t">우선순위</div>
+          <div class="d">비용 대비 효과: 생활권 단위 접근</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>실무 시사점: 85세 분리 관리 + 생활권 집중 확인</h2>
+        <div class="meta">Core Insight(인용)로 결론을 고정</div>
+      </div>
+
+      <div class="insight" role="note" aria-label="핵심 인사이트 박스">
+        <div>
+          <blockquote>
+            “노인 전체”보다 <span style="color:rgba(255,255,255,0.95);">85세</span>를 전환 지표로 분리하면,
+            타이밍과 자원 배치가 더 정확해진다.
+          </blockquote>
+          <div class="src">근거: 2021→2025 85세 증가율 +24.6%(최대), 100세는 비중 약 0.1% 전후로 단독 오해 위험</div>
+        </div>
+
+        <div class="sidecard">
+          <div class="dl">
+            <div class="row">
+              <div class="k">분리 관리</div>
+              <div class="v" style="color:rgba(255,255,255,0.95);">85세</div>
+            </div>
+            <div class="row">
+              <div class="k">운영 설계 축</div>
+              <div class="v">65세 + 85세</div>
+            </div>
+            <div class="row">
+              <div class="k">집중 방식</div>
+              <div class="v">읍+동 조합</div>
+            </div>
+            <div class="row">
+              <div class="k">주의</div>
+              <div class="v">100세 단독 X</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 8 -->
+    <section class="section">
+      <div class="section-title">
+        <h2>다운로드(데이터 해석용 파일)</h2>
+        <div class="meta">정리된 요약 파일 4종</div>
+      </div>
+
+      <div class="filegrid">
+        <div class="filecard hoverable">
+          <div class="pill" style="background:color-mix(in srgb, var(--primary-soft) 70%, var(--surface));">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--primary);display:inline-block;"></span>
+            연도 요약
+          </div>
+          <div class="filetitle">연도_요약.csv</div>
+          <div class="filesub">2021~2025 연도별 65/80/85/100 및 합계, 비중 포함</div>
+          <div class="filebadge">
+            <span class="filetag">증감</span>
+            <span class="filetag">비중</span>
+            <span class="filetag">구조 증가</span>
+          </div>
+        </div>
+
+        <div class="filecard hoverable" style="background:
+          radial-gradient(260px 160px at 20% 20%, color-mix(in srgb, var(--accent-1) 20%, transparent), transparent 60%),
+          var(--surface);">
+          <div class="pill" style="background:color-mix(in srgb, var(--accent-1) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-1) 30%, var(--line));">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-1);display:inline-block;"></span>
+            시 단위
+          </div>
+          <div class="filetitle">시_요약.csv</div>
+          <div class="filesub">제주시/서귀포시 연도별 연령대 합계(규모·속도 확인)</div>
+          <div class="filebadge">
+            <span class="filetag">권역</span>
+            <span class="filetag">증가 속도</span>
+          </div>
+        </div>
+
+        <div class="filecard hoverable" style="background:
+          radial-gradient(260px 160px at 20% 20%, color-mix(in srgb, var(--accent-3) 20%, transparent), transparent 60%),
+          var(--surface);">
+          <div class="pill" style="background:color-mix(in srgb, var(--accent-3) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-3) 30%, var(--line));">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-3);display:inline-block;"></span>
+            2025 집중
+          </div>
+          <div class="filetitle">2025_상위구분_연령대.csv</div>
+          <div class="filesub">2025년 기준 연령대(65/80/85/100)별 상위 읍·면·동 10개</div>
+          <div class="filebadge">
+            <span class="filetag">집중 지역</span>
+            <span class="filetag">우선순위</span>
+          </div>
+        </div>
+
+        <div class="filecard hoverable" style="grid-column: 1 / -1; background:
+          radial-gradient(420px 220px at 85% 10%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 60%),
+          var(--surface);">
+          <div class="pill" style="background:color-mix(in srgb, var(--accent-2) 14%, var(--surface)); border-color:color-mix(in srgb, var(--accent-2) 30%, var(--line));">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--accent-2);display:inline-block;"></span>
+            변화 목록
+          </div>
+          <div class="filetitle">구분시_연령대_증감(2021-2025).csv</div>
+          <div class="filesub">2021→2025 변화(증감, 증감률) 전체 목록 — “어디가 얼마나 빨리 바뀌는지” 추적</div>
+          <div class="filebadge">
+            <span class="filetag">증감</span>
+            <span class="filetag">증감률</span>
+            <span class="filetag">전환</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        본 인포그래픽은 제공된 <strong style="color:var(--ink-2);">지정 연령대(65/80/85/100세)</strong> 데이터만 사용합니다.
+        7079세, 8699세 등 미포함 구간은 없으므로, “전체 노인 인구”로의 일반화 대신
+        <strong style="color:var(--ink-2);">수요 구조(전환/강도)</strong> 관점으로 해석하세요.
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
